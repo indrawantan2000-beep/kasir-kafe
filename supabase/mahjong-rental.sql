@@ -137,9 +137,9 @@ begin
     from jsonb_array_elements(v_food_items) as food_rows(food)
   ) line_items;
 
-  insert into public.orders(order_type, table_number, status, payment_method, subtotal, tax, total, items, notes, paid_at)
+  insert into public.orders(order_type, table_number, status, payment_method, subtotal, tax, total, items, notes, paid_at, created_by)
   values ('dine_in', v_table_number, 'paid', p_payment_method, v_rental_amount + v_food_subtotal, v_food_tax,
-    v_total, v_items, 'Tagihan gabungan sewa Mahjong dan resto', v_ended_at)
+    v_total, v_items, 'Tagihan gabungan sewa Mahjong dan resto', v_ended_at, auth.uid())
   returning id, order_number into v_order_id, v_order_number;
 
   insert into public.order_items(order_id, product_id, product_name, unit_price, quantity, subtotal)
