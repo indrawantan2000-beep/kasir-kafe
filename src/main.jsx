@@ -414,7 +414,9 @@ function App() {
 
   async function loadAccounts() {
     const { data, error } = await supabase.functions.invoke('manage-accounts', { body: { action: 'list' } });
-    return { data: data?.accounts || [], error: error?.message || data?.error || '' };
+    let detail = data?.error || '';
+    if (error && !detail) { try { detail = (await error.context?.json())?.error || error.message; } catch { detail = error.message; } }
+    return { data: data?.accounts || [], error: detail };
   }
   async function changeOwnPassword(currentPassword, newPassword) {
     const { error: verifyError } = await supabase.auth.signInWithPassword({ email: session.user.email, password: currentPassword });
@@ -423,8 +425,10 @@ function App() {
     return { error: error?.message || '' };
   }
   async function createStaffAccount(account) {
-    const { data, error } = await supabase.functions.invoke('manage-accounts', { body: { action: 'create', fullName: account.fullName, email: account.email, password: account.password, role: account.role } });
-    return { data: data?.account, error: error?.message || data?.error || '' };
+    const { data, error } = await supabase.functions.invoke('manage-accounts', { body: { action: 'create', fullName: account.fullName, username: account.username, password: account.password, role: account.role } });
+    let detail = data?.error || '';
+    if (error && !detail) { try { detail = (await error.context?.json())?.error || error.message; } catch { detail = error.message; } }
+    return { data: data?.account, error: detail };
   }
   async function bootstrapCurrentAdmin() {
     const { data, error } = await supabase.functions.invoke('manage-accounts', { body: { action: 'bootstrap' } });
