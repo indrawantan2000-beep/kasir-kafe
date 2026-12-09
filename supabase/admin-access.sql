@@ -100,14 +100,25 @@ grant select on public.products, public.categories, public.cafe_tables,
 grant insert on public.orders, public.order_items to authenticated;
 grant update on public.mahjong_sessions to authenticated;
 
--- Existing authenticated read rules expose every rental session. Replace with
--- owner/manager access to all rows and cashier access to their own rows.
+-- Mahjong is a shared cashier workspace: all provisioned staff see the same
+-- active tables and may update/close an active session.
 drop policy if exists "authenticated users can read mahjong sessions" on public.mahjong_sessions;
-create policy "admins and owners can read mahjong sessions" on public.mahjong_sessions
+drop policy if exists "admins and owners can read mahjong sessions" on public.mahjong_sessions;
+create policy "staff can read shared mahjong sessions" on public.mahjong_sessions
   for select to authenticated using (
-    exists (select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','manager'))
-    or created_by = auth.uid()
+    exists (select 1 from public.profiles p where p.id = auth.uid())
+    and (
+      status = 'active'
+      or created_by = auth.uid()
+      or exists (select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','manager'))
+    )
   );
+
+drop policy if exists "cashiers can finish own mahjong sessions" on public.mahjong_sessions;
+create policy "staff can update shared mahjong sessions" on public.mahjong_sessions
+  for update to authenticated
+  using (status = 'active' and exists (select 1 from public.profiles p where p.id = auth.uid()))
+  with check (exists (select 1 from public.profiles p where p.id = auth.uid()));
 
 drop policy if exists "users can read own profile" on public.profiles;
 create policy "users can read own profile" on public.profiles

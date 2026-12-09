@@ -50,14 +50,24 @@ drop policy if exists "authenticated users can read mahjong tables" on public.ma
 create policy "authenticated users can read mahjong tables" on public.mahjong_tables
   for select to authenticated using (true);
 drop policy if exists "authenticated users can read mahjong sessions" on public.mahjong_sessions;
-create policy "authenticated users can read mahjong sessions" on public.mahjong_sessions
-  for select to authenticated using (true);
+drop policy if exists "staff can read shared mahjong sessions" on public.mahjong_sessions;
+create policy "staff can read shared mahjong sessions" on public.mahjong_sessions
+  for select to authenticated using (
+    exists (select 1 from public.profiles p where p.id = auth.uid())
+    and (
+      status = 'active'
+      or created_by = auth.uid()
+      or exists (select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','manager'))
+    )
+  );
 drop policy if exists "cashiers can start own mahjong sessions" on public.mahjong_sessions;
 create policy "cashiers can start own mahjong sessions" on public.mahjong_sessions
   for insert to authenticated with check (auth.uid() = created_by);
 drop policy if exists "cashiers can finish own mahjong sessions" on public.mahjong_sessions;
-create policy "cashiers can finish own mahjong sessions" on public.mahjong_sessions
-  for update to authenticated using (auth.uid() = created_by) with check (auth.uid() = created_by);
+drop policy if exists "staff can update shared mahjong sessions" on public.mahjong_sessions;
+create policy "staff can update shared mahjong sessions" on public.mahjong_sessions
+  for update to authenticated using (status = 'active' and exists (select 1 from public.profiles p where p.id = auth.uid()))
+  with check (exists (select 1 from public.profiles p where p.id = auth.uid()));
 
 grant select on public.mahjong_tables, public.mahjong_sessions to authenticated;
 grant insert, update on public.mahjong_sessions to authenticated;
@@ -104,7 +114,7 @@ begin
 
   select * into v_session
   from public.mahjong_sessions
-  where id = p_session_id and created_by = auth.uid() and status = 'active'
+  where id = p_session_id and status = 'active'
   for update;
   if not found then raise exception 'Active Mahjong session was not found'; end if;
   v_food_items := coalesce(p_food_items, v_session.food_items, '[]'::jsonb);

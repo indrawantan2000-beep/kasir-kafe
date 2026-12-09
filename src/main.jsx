@@ -273,9 +273,16 @@ function App() {
   }, [session, loading, isAdmin, bootstrapEligible, screen]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setClock(Date.now()), 15000);
+    const timer = window.setInterval(() => {
+      setClock(Date.now());
+      if (session && supabase) {
+        supabase.from('mahjong_sessions').select('*').eq('status', 'active').then(({ data, error }) => {
+          if (!error) setMahjongSessions(data || []);
+        });
+      }
+    }, 10000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [session]);
 
   const shown = useMemo(() => menu.filter(product => (cat === 'Semua menu' || product.category === cat) && product.name.toLowerCase().includes(search.toLowerCase())), [menu, cat, search]);
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
