@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
+import logoUrl from './assets/fourfun-logo.png';
 import { Armchair, ArrowLeft, ArrowUpRight, Bell, Boxes, CalendarDays, Check, ChevronDown, CircleHelp, Coffee, Croissant, CupSoda, LayoutDashboard, LogOut, Minus, MoreHorizontal, Package, Plus, Search, Settings, ShoppingBag, ShoppingBasket, Soup, Trash2, Utensils, Users, X } from 'lucide-react';
 import './style.css';
 
@@ -41,7 +42,7 @@ function Login({ onLogin }) {
     if (loginError || !data?.session) setError('Username atau password salah. Periksa kembali data login.');
     else onLogin(data.session);
   }
-  return <main className="login-page"><form className="login-card" onSubmit={submit}><div className="brand-icon"><Coffee size={20}/></div><h1>Masuk ke kasir</h1><p>Masuk menggunakan username dan password.</p><label>Username atau email<input autoComplete="username" required value={username} onChange={e=>setUsername(e.target.value)} placeholder="username"/></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Masukkan password"/></label>{error&&<div className="login-error">{error}</div>}<button className="pay-button" disabled={busy}>{busy?'Memeriksa akun…':'Masuk'}</button>{!supabase&&<div className="login-error">Koneksi Supabase belum diatur pada deployment ini.</div>}</form></main>;
+  return <main className="login-page"><form className="login-card" onSubmit={submit}><img className="login-logo" src={logoUrl} alt="Fourfun Mahjong Cafe"/><h1>Masuk ke kasir</h1><p>Masuk menggunakan username dan password.</p><label>Username atau email<input autoComplete="username" required value={username} onChange={e=>setUsername(e.target.value)} placeholder="username"/></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Masukkan password"/></label>{error&&<div className="login-error">{error}</div>}<button className="pay-button" disabled={busy}>{busy?'Memeriksa akun…':'Masuk'}</button>{!supabase&&<div className="login-error">Koneksi Supabase belum diatur pada deployment ini.</div>}</form></main>;
 }
 
 function TablePicker({ tables, loading, message, onSelectTable, onTakeAway }) {
@@ -522,7 +523,7 @@ function App() {
   if (!session) return <Login onLogin={nextSession=>{setSession(nextSession);setScreen('dashboard');}}/>;
 
   return <div className={screen==='dashboard'?'app dashboard-mode':'app'}>
-    <aside className="sidebar"><div className="brand"><div className="brand-icon"><Coffee size={20}/></div><div><b>kedai</b><small>COFFEE & EATERY</small></div></div><div className="side-label">MENU UTAMA</div><nav>
+    <aside className="sidebar"><div className="brand"><img className="brand-logo" src={logoUrl} alt="Fourfun Mahjong Cafe"/></div><div className="side-label">MENU UTAMA</div><nav>
   {(isAdmin||profile?.role==='cashier')&&<button className={`nav-item ${screen==='dashboard'?'selected':''}`} onClick={()=>{setDashboardPeriod('today');setScreen('dashboard');}}><LayoutDashboard size={18}/><span>Dashboard</span></button>}
   <button className={`nav-item ${screen==='mahjong'||screen==='mahjong-table'?'selected':''}`} onClick={()=>setScreen('mahjong')}><Armchair size={18}/><span>Kasir</span></button>
   {isAdmin&&<><button className={`nav-item ${screen==='history'?'selected':''}`} onClick={()=>setScreen('history')}><CalendarDays size={18}/><span>Riwayat harian</span></button><button className={`nav-item ${screen==='inventory'?'selected':''}`} onClick={()=>setScreen('inventory')}><Boxes size={18}/><span>Inventory</span></button><button className={`nav-item ${screen==='products'?'selected':''}`} onClick={()=>setScreen('products')}><Package size={18}/><span>Produk</span></button></>}
