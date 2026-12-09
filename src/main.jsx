@@ -9,6 +9,15 @@ const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 const categories = [['Semua menu', Utensils], ['Kopi', Coffee], ['Non-kopi', CupSoda], ['Makanan', Soup], ['Pastry', Croissant]];
 const money = (amount) => `Rp ${Number(amount || 0).toLocaleString('id-ID')}`;
+const calculateMahjongAmount = (startedAt, endedAt, rates) => {
+  const minutes = Math.max(0, Math.ceil((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 60000));
+  const billedHours = Math.max(1, Math.ceil(Math.max(0, minutes - 15) / 60));
+  return Number(rates.rate_hour_1 || 0) + (billedHours >= 2 ? Number(rates.rate_hour_2 || 0) : 0) + Math.max(0, billedHours - 2) * Number(rates.rate_hour_3plus || 0);
+};
+const formatElapsed = (milliseconds) => {
+  const minutes = Math.max(0, Math.floor(milliseconds / 60000));
+  return `${Math.floor(minutes / 60)}j ${String(minutes % 60).padStart(2, '0')}m`;
+};
 
 function Login({ onLogin }) {
   const [email, setEmail] = useState('');
@@ -29,18 +38,52 @@ function TablePicker({ tables, loading, message, onSelectTable, onTakeAway }) {
   return <section className="tables-page"><div className="tables-heading"><div><div className="eyebrow">KASIR KAFE Â· DINE IN</div><h1>Pilih meja</h1><p>Pilih meja dulu, lalu tambahkan pesanan pelanggan.</p></div><button className="takeaway-button" onClick={onTakeAway}><ShoppingBasket size={17}/> Pesanan take away</button></div>{message&&<div className="app-message">{message}</div>}{loading?<div className="data-empty">Memuat mejaâ€¦</div>:tables.length?<div className="table-grid">{tables.slice(0,10).map(item=><button className="table-card" key={item.table_number} onClick={()=>onSelectTable(item.table_number)}><span className="table-card-icon"><Armchair size={23}/></span><b>Meja {String(item.table_number).padStart(2,'0')}</b><small>Kapasitas {item.capacity} orang</small><span className="table-open"><i/> Pilih meja</span></button>)}</div>:<div className="data-empty">Data meja belum tersedia. Pastikan tabel cafe_tables sudah terisi.</div>}</section>;
 }
 
+function DashboardPanel({ stats, onMahjong, onResto, rentalReady, clock }) {
+  const cards = [
+    { icon: 'Rp', value: money(stats.todayRevenue), label: 'Pendapatan hari ini', tone: 'green' },
+    { icon: '%', value: `${stats.occupancy}%`, label: 'Okupansi meja Mahjong', tone: 'blue' },
+    { icon: 'M', value: money(stats.mahjongRevenue), label: 'Pendapatan Mahjong', tone: 'cyan' },
+    { icon: 'R', value: money(stats.restoRevenue), label: 'Pendapatan resto', tone: 'orange' },
+    { icon: '◷', value: `${stats.averageHours} jam`, label: 'Rata-rata durasi sesi', tone: 'purple' },
+    { icon: '!', value: String(stats.lowStock), label: 'Stok menipis', tone: 'red' }
+  ];
+  const totalSplit = stats.mahjongRevenue + stats.restoRevenue || 1;
+  const maxMenu = Math.max(1, ...stats.topMenus.map(item => item.quantity));
+  return <section className="dashboard-page">
+    <div className="dashboard-title"><div><div className="eyebrow">RINGKASAN OPERASIONAL</div><h1>Dashboard</h1><p>Aktivitas Mahjong dan resto hari ini.</p></div><div className="dashboard-actions"><button className="takeaway-button" onClick={onMahjong}>Pilih meja Mahjong</button><button className="takeaway-button" onClick={onResto}>Kasir resto</button></div></div>
+    {!rentalReady&&<div className="dashboard-notice">Data sewa Mahjong belum tersambung. Jalankan <b>supabase/mahjong-rental.sql</b> di SQL Editor untuk menyiapkan 10 meja dan tarif.</div>}
+    <div className="dashboard-stats">{cards.map(card=><article className={`stat-card ${card.tone}`} key={card.label}><div className="stat-icon">{card.icon}</div><b>{card.value}</b><span>{card.label}</span></article>)}</div>
+    <div className="dashboard-grid">
+      <article className="dash-card"><header><b>Pendapatan hari ini</b><small>Mahjong dan resto</small></header><div className="split-chart"><div className="split-total">{money(stats.todayRevenue)}</div><div className="split-bars"><div><span>Mahjong</span><div className="bar-track"><i className="bar-mahjong" style={{width:`${Math.round(stats.mahjongRevenue/totalSplit*100)}%`}}/></div><b>{money(stats.mahjongRevenue)}</b></div><div><span>Resto</span><div className="bar-track"><i className="bar-resto" style={{width:`${Math.round(stats.restoRevenue/totalSplit*100)}%`}}/></div><b>{money(stats.restoRevenue)}</b></div></div><footer><span><i className="legend-mahjong"/> Mahjong</span><span><i className="legend-resto"/> Resto</span></footer></div></article>
+      <article className="dash-card"><header><b>Metode pembayaran</b><small>Transaksi resto hari ini</small></header><div className="payment-chart">{[['Tunai',stats.cash,'cash'],['QRIS',stats.qris,'qris'],['Kartu',stats.card,'card']].map(([name,value,tone])=><div className="payment-row" key={name}><div><span>{name}</span><b>{money(value)}</b></div><div className="bar-track"><i className={`bar-${tone}`} style={{width:`${Math.round(value/(stats.restoRevenue||1)*100)}%`}}/></div></div>)}</div></article>
+      <article className="dash-card"><header><b>Menu terlaris hari ini</b><small>Resto</small></header><div className="top-menu-list">{stats.topMenus.length?stats.topMenus.slice(0,5).map((item,index)=><div className="top-menu-row" key={item.name}><span>{index+1}</span><b>{item.name}</b><div className="bar-track"><i style={{width:`${Math.round(item.quantity/maxMenu*100)}%`}}/></div><small>{item.quantity}x</small></div>):<div className="chart-empty">Belum ada pesanan resto hari ini.</div>}</div></article>
+      <article className="dash-card recent-card"><header><b>Penjualan terakhir</b><button onClick={onResto}>Buka kasir resto</button></header>{stats.recentOrders.length?<div className="recent-list">{stats.recentOrders.slice(0,5).map(order=><div className="recent-row" key={order.id}><span className="recent-type">{order.order_type==='dine_in'?'Meja '+String(order.table_number).padStart(2,'0'):'Take away'}</span><b>#{order.order_number || String(order.id).slice(0,6)}</b><small>{new Date(order.created_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</small><strong>{money(order.total)}</strong></div>)}</div>:<div className="chart-empty">Belum ada transaksi resto hari ini.</div>}</article>
+      <article className="dash-card active-card"><header><b>Meja Mahjong aktif</b><button onClick={onMahjong}>Lihat semua</button></header>{stats.activeTables.length?<div className="active-table-list">{stats.activeTables.slice(0,5).map(item=><div className="active-table-row" key={item.id}><span className="active-dot"/><b>Meja {String(item.table_number).padStart(2,'0')}</b><small>{formatElapsed(clock-new Date(item.started_at).getTime())}</small><strong>{money(calculateMahjongAmount(item.started_at, clock, item))}</strong></div>)}</div>:<div className="chart-empty">Belum ada sesi Mahjong aktif.</div>}</article>
+    </div>
+  </section>;
+}
+
+function MahjongTables({ tables, sessions, onSelect }) {
+  return <section className="tables-page"><div className="tables-heading"><div><div className="eyebrow">SEWA MEJA PER JAM</div><h1>Meja Mahjong</h1><p>Meja 7 sampai 10 adalah meja VIP.</p></div><span className="rental-count">{sessions.length} meja sedang dipakai</span></div>{tables.length?<div className="table-grid">{tables.map(table=>{const active=sessions.find(item=>item.table_id===table.id);return <button className={`table-card ${active?'occupied':'available'} ${table.table_number>=7?'vip-table':''}`} key={table.id} onClick={()=>onSelect(table)}><span className="table-card-icon">{table.table_number>=7?'VIP':'M'}</span><b>Meja {String(table.table_number).padStart(2,'0')}</b><small>{table.table_number>=7?'VIP':'Reguler'} - {money(table.rate_hour_1)}/jam pertama</small><span className="table-open"><i/>{active?'Sedang dipakai':'Mulai sesi'}</span></button>})}</div>:<div className="data-empty">Jalankan supabase/mahjong-rental.sql untuk membuat 10 meja dan sesi sewa.</div>}</section>;
+}
 function App() {
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const [profile, setProfile] = useState(null);
   const [menu, setMenu] = useState([]);
   const [tables, setTables] = useState([]);
+  const [mahjongTables, setMahjongTables] = useState([]);
+  const [mahjongSessions, setMahjongSessions] = useState([]);
+  const [selectedMahjongTable, setSelectedMahjongTable] = useState(null);
+  const [rentalReady, setRentalReady] = useState(false);
+  const [stats, setStats] = useState({ todayRevenue: 0, restoRevenue: 0, mahjongRevenue: 0, occupancy: 0, averageHours: 0, lowStock: 0, cash: 0, qris: 0, card: 0, topMenus: [], recentOrders: [], activeTables: [] });
+  const [clock, setClock] = useState(Date.now());
   const [cat, setCat] = useState('Semua menu');
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState([]);
   const [type, setType] = useState('Dine in');
   const [table, setTable] = useState('');
-  const [screen, setScreen] = useState('tables');
+  const [screen, setScreen] = useState('dashboard');
   const [pay, setPay] = useState(false);
   const [paid, setPaid] = useState(false);
   const [method, setMethod] = useState('Tunai');
@@ -59,51 +102,131 @@ function App() {
     let active = true;
     (async () => {
       setLoading(true); setMessage('');
-      const [{ data: products, error: productError }, { data: tableRows, error: tableError }, { data: userProfile }] = await Promise.all([
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+      const [{ data: products, error: productError }, { data: tableRows, error: tableError }, { data: userProfile }, { data: orders }, { data: rentalTables, error: rentalTablesError }, { data: activeSessions, error: activeSessionsError }, { data: completedSessions }] = await Promise.all([
         supabase.from('products').select('id,name,price,stock,is_available,category:categories(name)').eq('is_available', true).order('name'),
         supabase.from('cafe_tables').select('table_number,capacity').eq('is_active', true).order('table_number'),
-        supabase.from('profiles').select('full_name,role').eq('id', session.user.id).maybeSingle()
+        supabase.from('profiles').select('full_name,role').eq('id', session.user.id).maybeSingle(),
+        supabase.from('orders').select('id,order_number,order_type,status,payment_method,total,items,created_at,table_number').gte('created_at', startOfDay.toISOString()).order('created_at', { ascending: false }),
+        supabase.from('mahjong_tables').select('*').eq('is_active', true).order('table_number'),
+        supabase.from('mahjong_sessions').select('*').eq('status', 'active'),
+        supabase.from('mahjong_sessions').select('*').eq('status', 'completed').gte('ended_at', startOfDay.toISOString())
       ]);
       if (!active) return;
       if (productError || tableError) setMessage('Data belum bisa dibaca. Pastikan schema dan policy Supabase sudah diterapkan.');
-      setMenu((products || []).map(product => ({ ...product, category: product.category?.name || 'Lainnya', color: '#eadfd2', emoji: 'â˜•' })));
+      setMenu((products || []).map(product => ({ ...product, category: product.category?.name || 'Lainnya', color: '#eadfd2', emoji: '\u2615' })));
       setTables((tableRows || []).slice(0, 10));
       setTable(current => current || String(tableRows?.[0]?.table_number || ''));
+      setMahjongTables(rentalTables || []);
+      setMahjongSessions(activeSessions || []);
+      setRentalReady(!rentalTablesError && !activeSessionsError);
       setProfile(userProfile);
+
+      const validOrders = (orders || []).filter(order => order.status === 'paid');
+      const restoRevenue = validOrders.reduce((sum, order) => sum + Number(order.total || 0), 0);
+      const rentalsRevenue = (completedSessions || []).reduce((sum, item) => sum + Number(item.total_amount || 0), 0);
+      const topMenuTotals = new Map();
+      validOrders.forEach(order => (Array.isArray(order.items) ? order.items : []).forEach(item => {
+        const name = item.product_name || item.name || 'Menu';
+        topMenuTotals.set(name, (topMenuTotals.get(name) || 0) + Number(item.quantity || 0));
+      }));
+      const activeRows = (activeSessions || []).map(item => {
+        const tableRow = (rentalTables || []).find(row => row.id === item.table_id);
+        return { ...item, table_number: tableRow?.table_number || 0, elapsed: formatElapsed(Date.now() - new Date(item.started_at).getTime()), amount: calculateMahjongAmount(item.started_at, Date.now(), item) };
+      });
+      const completed = completedSessions || [];
+      const averageMs = completed.length ? completed.reduce((sum, item) => sum + (new Date(item.ended_at).getTime() - new Date(item.started_at).getTime()), 0) / completed.length : 0;
+      setStats({
+        todayRevenue: restoRevenue + rentalsRevenue,
+        restoRevenue,
+        mahjongRevenue: rentalsRevenue,
+        occupancy: rentalTables?.length ? Math.round((activeRows.length / rentalTables.length) * 100) : 0,
+        averageHours: Math.round(averageMs / 360000) / 10,
+        lowStock: (products || []).filter(product => Number(product.stock) <= 5).length,
+        cash: validOrders.filter(order => order.payment_method === 'cash').reduce((sum, order) => sum + Number(order.total || 0), 0),
+        qris: validOrders.filter(order => order.payment_method === 'qris').reduce((sum, order) => sum + Number(order.total || 0), 0),
+        card: validOrders.filter(order => order.payment_method === 'debit').reduce((sum, order) => sum + Number(order.total || 0), 0),
+        topMenus: [...topMenuTotals.entries()].map(([name, quantity]) => ({ name, quantity })).sort((a, b) => b.quantity - a.quantity),
+        recentOrders: validOrders,
+        activeTables: activeRows
+      });
       setLoading(false);
     })();
     return () => { active = false; };
   }, [session]);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const shown = useMemo(() => menu.filter(product => (cat === 'Semua menu' || product.category === cat) && product.name.toLowerCase().includes(search.toLowerCase())), [menu, cat, search]);
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
   const tax = Math.round(subtotal * 0.1);
   const total = subtotal + tax;
+  const selectedMahjongSession = mahjongSessions.find(item => item.table_id === selectedMahjongTable?.id);
+  const currentMahjongCharge = selectedMahjongSession ? calculateMahjongAmount(selectedMahjongSession.started_at, clock, selectedMahjongSession) : 0;
   function add(product) { setCart(current => current.some(item => item.id === product.id) ? current.map(item => item.id === product.id ? { ...item, qty: item.qty + 1 } : item) : [...current, { ...product, qty: 1 }]); }
   function changeQty(id, delta) { setCart(current => current.map(item => item.id === id ? { ...item, qty: item.qty + delta } : item).filter(item => item.qty > 0)); }
+
+  async function startMahjongSession(tableRow) {
+    if (!tableRow || !supabase) return;
+    if (!tableRow.rate_hour_1) { setMessage('Tarif meja belum disiapkan. Jalankan supabase/mahjong-rental.sql terlebih dahulu.'); return; }
+    const payload = { table_id: tableRow.id, rate_hour_1: tableRow.rate_hour_1, rate_hour_2: tableRow.rate_hour_2, rate_hour_3plus: tableRow.rate_hour_3plus };
+    const { data, error } = await supabase.from('mahjong_sessions').insert(payload).select().single();
+    if (error) { setMessage(`Sesi tidak dapat dimulai: ${error.message}`); return; }
+    setMahjongSessions(current => [...current, data]);
+    setScreen('mahjong-table');
+  }
+
+  async function finishMahjongSession(rental) {
+    if (!rental || !supabase) return;
+    const endedAt = new Date().toISOString();
+    const amount = calculateMahjongAmount(rental.started_at, endedAt, rental);
+    const { error } = await supabase.from('mahjong_sessions').update({ status: 'completed', ended_at: endedAt, total_amount: amount }).eq('id', rental.id);
+    if (error) { setMessage(`Sesi tidak dapat diselesaikan: ${error.message}`); return; }
+    setMahjongSessions(current => current.filter(item => item.id !== rental.id));
+    setStats(current => ({ ...current, todayRevenue: current.todayRevenue + amount, mahjongRevenue: current.mahjongRevenue + amount, activeTables: current.activeTables.filter(item => item.id !== rental.id), occupancy: mahjongTables.length ? Math.round(((current.activeTables.length - 1) / mahjongTables.length) * 100) : 0 }));
+    setScreen('mahjong');
+    setMessage(`Sesi selesai. Tagihan Mahjong ${money(amount)}.`);
+  }
 
   async function finish() {
     if (!cart.length || !supabase) return;
     const orderItems = cart.map(item => ({ product_id: item.id, product_name: item.name, unit_price: item.price, quantity: item.qty, subtotal: item.price * item.qty }));
-    const { data: order, error } = await supabase.from('orders').insert({ order_type: type === 'Dine in' ? 'dine_in' : 'take_away', table_number: type === 'Dine in' ? Number(table) : null, status: 'pending', payment_method: method === 'Tunai' ? 'cash' : method === 'QRIS' ? 'qris' : 'debit', subtotal, tax, total, items: orderItems }).select('id').single();
+    const paymentMethod = method === 'Tunai' ? 'cash' : method === 'QRIS' ? 'qris' : 'debit';
+    const paidAt = new Date().toISOString();
+    const { data: order, error } = await supabase.from('orders').insert({ order_type: type === 'Dine in' ? 'dine_in' : 'take_away', table_number: type === 'Dine in' ? Number(table) : null, status: 'paid', payment_method: paymentMethod, subtotal, tax, total, items: orderItems, paid_at: paidAt }).select('id,order_number').single();
     if (error) { setMessage(`Pesanan belum tersimpan: ${error.message}`); return; }
     const { error: itemError } = await supabase.from('order_items').insert(orderItems.map(item => ({ ...item, order_id: order.id })));
     if (itemError) { setMessage(`Pesanan tersimpan, tetapi rincian item gagal: ${itemError.message}`); return; }
-    setPaid(true); setPay(false); setCart([]); setScreen('tables'); setMessage('Pesanan tersimpan dengan status menunggu pembayaran.');
+    setStats(current => {
+      const menuTotals = new Map(current.topMenus.map(item => [item.name, item.quantity]));
+      orderItems.forEach(item => menuTotals.set(item.product_name, (menuTotals.get(item.product_name) || 0) + item.quantity));
+      return { ...current, todayRevenue: current.todayRevenue + total, restoRevenue: current.restoRevenue + total, cash: current.cash + (paymentMethod === 'cash' ? total : 0), qris: current.qris + (paymentMethod === 'qris' ? total : 0), card: current.card + (paymentMethod === 'debit' ? total : 0), topMenus: [...menuTotals.entries()].map(([name, quantity]) => ({ name, quantity })).sort((a, b) => b.quantity - a.quantity), recentOrders: [{ id: order.id, order_number: order.order_number, order_type: type === 'Dine in' ? 'dine_in' : 'take_away', table_number: type === 'Dine in' ? Number(table) : null, total, created_at: paidAt }, ...current.recentOrders] };
+    });
+    setPaid(true); setPay(false); setCart([]); setScreen('resto-tables'); setMessage('Pembayaran berhasil disimpan.');
     window.setTimeout(() => setPaid(false), 3500);
   }
 
   if (!authReady) return <main className="login-page"><div className="login-card">Memeriksa sesiâ€¦</div></main>;
-  if (!session) return <Login onLogin={setSession}/>;
+  if (!session) return <Login onLogin={nextSession=>{setSession(nextSession);setScreen('dashboard');}}/>;
 
-  return <div className="app">
-    <aside className="sidebar"><div className="brand"><div className="brand-icon"><Coffee size={20}/></div><div><b>kedai</b><small>COFFEE & EATERY</small></div></div><div className="side-label">MENU UTAMA</div><nav><button className="nav-item"><LayoutDashboard size={18}/><span>Ringkasan</span></button><button className="nav-item selected" onClick={()=>{setScreen('tables');setCart([]);}}><ShoppingBag size={18}/><span>Kasir</span></button><button className="nav-item"><Package size={18}/><span>Produk</span></button><button className="nav-item"><Users size={18}/><span>Pelanggan</span></button></nav><div className="side-bottom"><button className="nav-item"><Settings size={18}/><span>Pengaturan</span></button><div className="plan"><div className="plan-icon">*</div><b>Siap melayani pelanggan</b><p>Menu dan meja tersimpan di Supabase.</p><div className="plan-line"><span/></div><small>AKUN <b>{profile?.role || session.user.email}</b></small></div><div className="profile"><div className="avatar">{(profile?.full_name || session.user.email || 'K')[0].toUpperCase()}</div><div><b>{profile?.full_name || session.user.email}</b><small>{profile?.role || 'Kasir'}</small></div><button className="logout" title="Keluar" onClick={()=>{setScreen('tables');supabase.auth.signOut();}}><LogOut size={16}/></button></div></div></aside>
-    <main className="main"><header className="topbar"><div className="breadcrumbs">Kedai <span>/</span> <b>{screen==='tables'?'Pilih meja':type==='Dine in'?`Meja ${String(table).padStart(2,'0')}`:'Take away'}</b></div><div className="top-actions"><div className="open-status"><span/> Terhubung ke Supabase</div><button className="icon-button"><Bell size={18}/></button><button className="icon-button"><CircleHelp size={18}/></button><div className="date">{new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} <ChevronDown size={15}/></div></div></header>
-    {screen==='tables'?<TablePicker tables={tables} loading={loading} message={message} onSelectTable={n=>{setType('Dine in');setTable(String(n));setCart([]);setScreen('order');setMessage('');}} onTakeAway={()=>{setType('Take away');setTable('');setCart([]);setScreen('order');setMessage('');}}/>:<section className="work"><div className="menu-panel"><div className="greeting"><div><button className="back-tables" onClick={()=>{setCart([]);setScreen('tables');}}><ArrowLeft size={15}/> Semua meja</button><div className="eyebrow">{type==='Dine in'?`DINE IN - MEJA ${String(table).padStart(2,'0')}`:'PESANAN TAKE AWAY'}</div><h1>Tambah pesanan</h1><p>Pilih menu yang dipesan pelanggan.</p></div><div className="today-card"><div><small>MENU TERSEDIA</small><b>{menu.length} menu</b><span>Supabase aktif</span></div><div className="spark">OK</div></div></div><div className="section-head"><div><h2>Daftar menu</h2><p>Pilih menu untuk menambahkan ke pesanan.</p></div></div><div className="filters"><div className="categories">{categories.map(([name,Icon])=><button key={name} className={cat===name?'cat-active':''} onClick={()=>setCat(name)}><Icon size={16}/>{name}</button>)}</div><label className="search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Cari menu..."/></label></div>{message&&<div className="app-message">{message}<button onClick={()=>setMessage('')}><X size={14}/></button></div>}{loading?<div className="data-empty">Memuat menu...</div>:shown.length?<div className="product-grid">{shown.map(p=><button className="product" key={p.id} onClick={()=>add(p)}><div className="product-art" style={{background:p.color}}><span>{p.emoji}</span><div className="add"><Plus size={18}/></div></div><div className="product-info"><div><span>{p.category}</span><h3>{p.name}</h3></div><div className="product-price"><b>{money(p.price)}</b><small>{p.stock} tersedia</small></div></div></button>)}</div>:<div className="data-empty">{message?'Tidak dapat memuat menu. Periksa koneksi Supabase.':'Belum ada produk di database.'}</div>}</div>
-    <aside className="order-panel"><div className="order-title"><div><h2>Pesanan baru</h2><p>{type==='Dine in'?`Meja ${String(table).padStart(2,'0')}`:'Take away'} - Menunggu</p></div><button className="dots"><MoreHorizontal size={20}/></button></div><div className="order-meta"><div className="meta-icon">{type==='Dine in'?<Armchair size={17}/>:<ShoppingBasket size={17}/>}</div><div><b>{type==='Dine in'?`Dine in - Meja ${String(table).padStart(2,'0')}`:'Take away'}</b><small>{type==='Dine in'?'Makan di tempat':'Bawa pulang'}</small></div><button onClick={()=>{setCart([]);setScreen('tables');}}>Ubah</button></div><div className="cart-head"><b>Item pesanan</b><span>{cart.reduce((s,x)=>s+x.qty,0)} item</span></div><div className="cart-list">{!cart.length?<div className="empty"><div>🛍️</div><b>Belum ada pesanan</b><span>Pilih menu untuk memulai pesanan.</span></div>:cart.map(x=><div className="cart-item" key={x.id}><div className="mini-art" style={{background:x.color}}>{x.emoji}</div><div className="item-info"><b>{x.name}</b><small>{money(x.price)}</small><div className="qty"><button onClick={()=>changeQty(x.id,-1)}><Minus size={12}/></button><span>{x.qty}</span><button onClick={()=>changeQty(x.id,1)}><Plus size={12}/></button></div></div><div className="item-total"><button onClick={()=>setCart(cart.filter(i=>i.id!==x.id))}><Trash2 size={14}/></button><b>{money(x.price*x.qty)}</b></div></div>)}</div><div className="bill"><div><span>Subtotal</span><b>{money(subtotal)}</b></div><div><span>Pajak (10%)</span><b>{money(tax)}</b></div><div className="total"><span>Total pembayaran</span><b>{money(total)}</b></div></div><button className="pay-button" disabled={!cart.length||(!table&&type==='Dine in')} onClick={()=>setPay(true)}>Lanjut ke pembayaran <ArrowUpRight size={17}/></button><div className="secure">Transaksi disimpan dengan akun kasir</div></aside></section>}
+  return <div className={screen==='dashboard'?'app dashboard-mode':'app'}>
+    <aside className="sidebar"><div className="brand"><div className="brand-icon"><Coffee size={20}/></div><div><b>kedai</b><small>COFFEE & EATERY</small></div></div><div className="side-label">MENU UTAMA</div><nav><button className={`nav-item ${screen==='dashboard'?'selected':''}`} onClick={()=>setScreen('dashboard')}><LayoutDashboard size={18}/><span>Dashboard</span></button><button className={`nav-item ${screen==='mahjong'||screen==='mahjong-table'?'selected':''}`} onClick={()=>setScreen('mahjong')}><Armchair size={18}/><span>Mahjong</span></button><button className={`nav-item ${screen==='resto-tables'||screen==='order'?'selected':''}`} onClick={()=>setScreen('resto-tables')}><ShoppingBag size={18}/><span>POS Resto</span></button><button className="nav-item"><Package size={18}/><span>Produk</span></button><button className="nav-item"><Users size={18}/><span>Pelanggan</span></button></nav><div className="side-bottom"><button className="nav-item"><Settings size={18}/><span>Pengaturan</span></button><div className="plan"><div className="plan-icon">*</div><b>Siap melayani pelanggan</b><p>Menu dan meja tersimpan di Supabase.</p><div className="plan-line"><span/></div><small>AKUN <b>{profile?.role || session.user.email}</b></small></div><div className="profile"><div className="avatar">{(profile?.full_name || session.user.email || 'K')[0].toUpperCase()}</div><div><b>{profile?.full_name || session.user.email}</b><small>{profile?.role || 'Kasir'}</small></div><button className="logout" title="Keluar" onClick={()=>{setScreen('dashboard');supabase.auth.signOut();}}><LogOut size={16}/></button></div></div></aside>
+    <main className="main"><header className="topbar"><div className="breadcrumbs">Kedai <span>/</span> <b>{screen==='dashboard'?'Dashboard':screen==='mahjong'?'Mahjong':screen==='mahjong-table'?`Meja ${String(selectedMahjongTable?.table_number||'').padStart(2,'0')}`:screen==='resto-tables'?'Pilih meja resto':type==='Dine in'?`Meja ${String(table).padStart(2,'0')}`:'Take away'}</b></div><div className="top-actions"><div className="open-status"><span/> Terhubung ke Supabase</div><button className="icon-button"><Bell size={18}/></button><button className="icon-button"><CircleHelp size={18}/></button><div className="date">{new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} <ChevronDown size={15}/></div></div></header>
+    {message&&screen!=='order'&&<div className="app-message">{message}<button onClick={()=>setMessage('')}><X size={14}/></button></div>}{screen==='dashboard'?<DashboardPanel stats={stats} clock={clock} onMahjong={()=>setScreen('mahjong')} onResto={()=>setScreen('resto-tables')} rentalReady={rentalReady}/>:screen==='mahjong'?<MahjongTables tables={mahjongTables} sessions={mahjongSessions} onSelect={row=>{setSelectedMahjongTable(row);setScreen('mahjong-table');setMessage('');}}/>:screen==='mahjong-table'&&selectedMahjongTable?<section className="session-detail"><button className="back-tables" onClick={()=>setScreen('mahjong')}><ArrowLeft size={15}/> Semua meja Mahjong</button><div className="session-heading"><div className="table-card-icon">{selectedMahjongTable.table_number>=7?'VIP':'M'}</div><div><div className="eyebrow">{selectedMahjongTable.table_number>=7?'MEJA VIP':'MEJA REGULER'}</div><h1>Meja {String(selectedMahjongTable.table_number).padStart(2,'0')}</h1><p>{selectedMahjongSession?'Sesi sedang berjalan':'Siap untuk disewa'}</p></div></div><div className="rate-cards"><div><small>Jam pertama</small><b>{money(selectedMahjongTable.rate_hour_1)}</b></div><div><small>Jam kedua</small><b>{money(selectedMahjongTable.rate_hour_2)}</b></div><div><small>Jam ke-3 dan seterusnya</small><b>{money(selectedMahjongTable.rate_hour_3plus)}</b></div></div>{selectedMahjongSession?<div className="running-session"><span className="active-dot"/><div><small>WAKTU BERJALAN</small><b>{formatElapsed(clock-new Date(selectedMahjongSession.started_at).getTime())}</b><small>Perkiraan tagihan saat ini</small><strong>{money(currentMahjongCharge)}</strong><span className="grace-note">Toleransi 15 menit sebelum jam tambahan.</span></div><button className="end-session-button" onClick={()=>finishMahjongSession(selectedMahjongSession)}>Selesaikan sesi & tagih</button></div>:<button className="start-session-button" disabled={!rentalReady||!selectedMahjongTable.rate_hour_1} onClick={()=>startMahjongSession(selectedMahjongTable)}>Mulai sewa meja</button>}</section>:screen==='resto-tables'?<TablePicker tables={tables} loading={loading} message={message} onSelectTable={n=>{setType('Dine in');setTable(String(n));setCart([]);setScreen('order');setMessage('');}} onTakeAway={()=>{setType('Take away');setTable('');setCart([]);setScreen('order');setMessage('');}}/>:<section className="work"><div className="menu-panel"><div className="greeting"><div><button className="back-tables" onClick={()=>{setCart([]);setScreen('resto-tables');}}><ArrowLeft size={15}/> Semua meja</button><div className="eyebrow">{type==='Dine in'?`DINE IN - MEJA ${String(table).padStart(2,'0')}`:'PESANAN TAKE AWAY'}</div><h1>Tambah pesanan</h1><p>Pilih menu yang dipesan pelanggan.</p></div><div className="today-card"><div><small>MENU TERSEDIA</small><b>{menu.length} menu</b><span>Supabase aktif</span></div><div className="spark">OK</div></div></div><div className="section-head"><div><h2>Daftar menu</h2><p>Pilih menu untuk menambahkan ke pesanan.</p></div></div><div className="filters"><div className="categories">{categories.map(([name,Icon])=><button key={name} className={cat===name?'cat-active':''} onClick={()=>setCat(name)}><Icon size={16}/>{name}</button>)}</div><label className="search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Cari menu..."/></label></div>{message&&<div className="app-message">{message}<button onClick={()=>setMessage('')}><X size={14}/></button></div>}{loading?<div className="data-empty">Memuat menu...</div>:shown.length?<div className="product-grid">{shown.map(p=><button className="product" key={p.id} onClick={()=>add(p)}><div className="product-art" style={{background:p.color}}><span>{p.emoji}</span><div className="add"><Plus size={18}/></div></div><div className="product-info"><div><span>{p.category}</span><h3>{p.name}</h3></div><div className="product-price"><b>{money(p.price)}</b><small>{p.stock} tersedia</small></div></div></button>)}</div>:<div className="data-empty">{message?'Tidak dapat memuat menu. Periksa koneksi Supabase.':'Belum ada produk di database.'}</div>}</div>
+    <aside className="order-panel"><div className="order-title"><div><h2>Pesanan baru</h2><p>{type==='Dine in'?`Meja ${String(table).padStart(2,'0')}`:'Take away'} - Menunggu</p></div><button className="dots"><MoreHorizontal size={20}/></button></div><div className="order-meta"><div className="meta-icon">{type==='Dine in'?<Armchair size={17}/>:<ShoppingBasket size={17}/>}</div><div><b>{type==='Dine in'?`Dine in - Meja ${String(table).padStart(2,'0')}`:'Take away'}</b><small>{type==='Dine in'?'Makan di tempat':'Bawa pulang'}</small></div><button onClick={()=>{setCart([]);setScreen('resto-tables');}}>Ubah</button></div><div className="cart-head"><b>Item pesanan</b><span>{cart.reduce((s,x)=>s+x.qty,0)} item</span></div><div className="cart-list">{!cart.length?<div className="empty"><div>🛍️</div><b>Belum ada pesanan</b><span>Pilih menu untuk memulai pesanan.</span></div>:cart.map(x=><div className="cart-item" key={x.id}><div className="mini-art" style={{background:x.color}}>{x.emoji}</div><div className="item-info"><b>{x.name}</b><small>{money(x.price)}</small><div className="qty"><button onClick={()=>changeQty(x.id,-1)}><Minus size={12}/></button><span>{x.qty}</span><button onClick={()=>changeQty(x.id,1)}><Plus size={12}/></button></div></div><div className="item-total"><button onClick={()=>setCart(cart.filter(i=>i.id!==x.id))}><Trash2 size={14}/></button><b>{money(x.price*x.qty)}</b></div></div>)}</div><div className="bill"><div><span>Subtotal</span><b>{money(subtotal)}</b></div><div><span>Pajak (10%)</span><b>{money(tax)}</b></div><div className="total"><span>Total pembayaran</span><b>{money(total)}</b></div></div><button className="pay-button" disabled={!cart.length||(!table&&type==='Dine in')} onClick={()=>setPay(true)}>Lanjut ke pembayaran <ArrowUpRight size={17}/></button><div className="secure">Transaksi disimpan dengan akun kasir</div></aside></section>}
     </main>
     {pay&&<div className="overlay" onClick={()=>setPay(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setPay(false)}><X size={18}/></button><div className="modal-icon"><Check/></div><h2>Konfirmasi pesanan</h2><p>{type==='Dine in'?`Dine in - Meja ${String(table).padStart(2,'0')}`:'Take away'} - {cart.reduce((s,x)=>s+x.qty,0)} item</p><div className="modal-total"><span>Total tagihan</span><b>{money(total)}</b></div><div className="pay-method"><span>Metode pembayaran</span>{['Tunai','QRIS','Kartu debit'].map(name=><button className={method===name?'method-active':''} key={name} onClick={()=>setMethod(name)}>{name}{method===name&&<Check size={16}/>}</button>)}</div><button className="pay-button" onClick={finish}>Simpan pesanan <ArrowUpRight size={17}/></button></div></div>}{paid&&<div className="toast"><Check size={18}/> Pesanan berhasil disimpan.</div>}
   </div>;
 }
 
 createRoot(document.getElementById('root')).render(<App/>);
+
+
+
+
+
+

@@ -1,20 +1,21 @@
-﻿# Kedai — Kasir Kafe
+﻿# Kedai — Kasir Mahjong & Resto
 
-Aplikasi kasir kafe untuk pesanan dine-in (pilih meja) dan take away, dengan login Supabase Auth, menu dari database, keranjang, dan pencatatan pesanan.
+Aplikasi kasir untuk sewa meja Mahjong per jam dan pesanan resto, dengan ringkasan dashboard, login Supabase Auth, pilihan meja, dan penyimpanan transaksi.
 
-## Konfigurasi Supabase
+## Supabase
 
-1. Buat user kasir di Supabase Dashboard → Authentication → Users → Add user. Gunakan email dan password milikmu sendiri; jangan simpan password di repository.
-2. Jalankan `supabase/seed-demo-menu.sql` melalui SQL Editor untuk memasukkan 12 menu contoh ke tabel `products`. Skrip aman dijalankan ulang.
-3. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` pada Vercel Project Settings → Environment Variables untuk Production dan Preview. Public/publishable key boleh digunakan di frontend; jangan gunakan service role key.
-4. Setelah mengubah environment variables, buat deployment baru.
+1. Jalankan `supabase/schema.sql` jika project belum memiliki tabel dasar.
+2. Jalankan `supabase/seed-demo-menu.sql` untuk menu resto contoh.
+3. Jalankan `supabase/mahjong-rental.sql` untuk membuat 10 meja Mahjong dan sesi sewa. Meja 1–6 memakai tarif Rp60.000 jam pertama, Rp40.000 jam kedua, lalu Rp30.000 per jam. Meja VIP 7–10 memakai Rp80.000, Rp65.000, lalu Rp50.000 per jam.
+4. Perhitungan memberi toleransi 15 menit setelah setiap batas jam sebelum tarif jam berikutnya ditambahkan.
+5. Buat akun kasir di Authentication → Users. Aplikasi memakai `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`.
 
-Skema database ada di `supabase/schema.sql`. Menu dan meja dibaca setelah pengguna login. Pesanan baru dibuat dengan status `pending`; total dan pajak saat ini dihitung oleh aplikasi browser dan perlu dipindahkan ke fungsi database sebelum dipakai untuk transaksi operasional.
+Meja sewa Mahjong dan meja dine-in resto disimpan terpisah. Dashboard menghitung omzet dari transaksi yang berstatus paid dan sesi Mahjong yang sudah selesai. Perhitungan harga/pajak order resto masih berada di browser dan perlu dipindahkan ke database sebelum operasional penuh.
 
 ## Jalankan lokal
 
-Pasang Node.js 20 atau lebih baru, salin `.env.example` menjadi `.env.local`, isi URL dan publishable/anon key Supabase, lalu jalankan `npm install` dan `npm run dev`.
+Salin `.env.example` menjadi `.env.local`, isi variabel Supabase, lalu jalankan `npm install` dan `npm run dev`.
 
 ## Deploy
 
-Repository GitHub terhubung ke Vercel. Push perubahan ke branch `main` untuk memicu deployment otomatis. Build command `npm run build`; output directory `dist`.
+Push perubahan ke branch `main`; Vercel akan menjalankan deploy otomatis. Build command `npm run build`, output `dist`.
