@@ -20,18 +20,28 @@ const formatElapsed = (milliseconds) => {
 };
 
 function Login({ onLogin }) {
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function submit(event) {
     event.preventDefault(); setBusy(true); setError('');
-    const { data, error: loginError } = await supabase.auth.signInWithPassword({ email, password });
+    let data; let loginError;
+    if (username.includes('@')) ({ data, error: loginError } = await supabase.auth.signInWithPassword({ email: username, password }));
+    else {
+      const { data: loginData, error } = await supabase.functions.invoke('manage-accounts', { body: { action: 'login', username, password } });
+      loginError = error || (loginData?.error ? new Error(loginData.error) : null);
+      if (!loginError && loginData?.session) {
+        const result = await supabase.auth.setSession(loginData.session);
+        data = result.data;
+        loginError = result.error;
+      }
+    }
     setBusy(false);
-    if (loginError) setError('Email atau password salah. Pastikan pengguna sudah dibuat di Supabase Auth.');
+    if (loginError || !data?.session) setError('Username atau password salah. Periksa kembali data login.');
     else onLogin(data.session);
   }
-  return <main className="login-page"><form className="login-card" onSubmit={submit}><div className="brand-icon"><Coffee size={20}/></div><h1>Masuk ke kasir</h1><p>Gunakan akun kasir yang dibuat di Supabase.</p><label>Email<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="nama@kafe.com"/></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Masukkan password"/></label>{error&&<div className="login-error">{error}</div>}<button className="pay-button" disabled={busy}>{busy?'Memeriksa akunâ€¦':'Masuk'}</button>{!supabase&&<div className="login-error">Koneksi Supabase belum diatur pada deployment ini.</div>}</form></main>;
+  return <main className="login-page"><form className="login-card" onSubmit={submit}><div className="brand-icon"><Coffee size={20}/></div><h1>Masuk ke kasir</h1><p>Masuk menggunakan username dan password.</p><label>Username atau email<input autoComplete="username" required value={username} onChange={e=>setUsername(e.target.value)} placeholder="username"/></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Masukkan password"/></label>{error&&<div className="login-error">{error}</div>}<button className="pay-button" disabled={busy}>{busy?'Memeriksa akun…':'Masuk'}</button>{!supabase&&<div className="login-error">Koneksi Supabase belum diatur pada deployment ini.</div>}</form></main>;
 }
 
 function TablePicker({ tables, loading, message, onSelectTable, onTakeAway }) {
@@ -113,20 +123,20 @@ function SettingsPage({profile,isAdmin,bootstrapEligible,onBootstrap,onChangePas
   const [currentPassword,setCurrentPassword]=useState('');
   const [newPassword,setNewPassword]=useState('');
   const [confirmPassword,setConfirmPassword]=useState('');
-  const [accountForm,setAccountForm]=useState({fullName:'',email:'',password:'',role:'cashier'});
+  const [accountForm,setAccountForm]=useState({fullName:'',username:'',password:'',role:'cashier'});
   const [accounts,setAccounts]=useState([]);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState('');
   const [error,setError]=useState('');
   useEffect(()=>{if(isAdmin) onListAccounts().then(result=>{if(result.error)setError(result.error);else setAccounts(result.data||[]);});},[isAdmin]);
   async function changePassword(event){event.preventDefault();setNotice('');setError('');if(newPassword.length<8){setError('Password baru minimal 8 karakter.');return;}if(newPassword!==confirmPassword){setError('Konfirmasi password belum sama.');return;}setBusy(true);const result=await onChangePassword(currentPassword,newPassword);setBusy(false);if(result.error){setError(result.error);return;}setCurrentPassword('');setNewPassword('');setConfirmPassword('');setNotice('Password berhasil diganti.');}
-  async function createAccount(event){event.preventDefault();setNotice('');setError('');if(accountForm.password.length<8){setError('Password akun minimal 8 karakter.');return;}setBusy(true);const result=await onCreateAccount(accountForm);setBusy(false);if(result.error){setError(result.error);return;}setAccountForm({fullName:'',email:'',password:'',role:'cashier'});setNotice(`Akun ${result.data?.email||accountForm.email} berhasil dibuat.`);const refreshed=await onListAccounts();if(!refreshed.error)setAccounts(refreshed.data||[]);}
+  async function createAccount(event){event.preventDefault();setNotice('');setError('');if(accountForm.password.length<8){setError('Password akun minimal 8 karakter.');return;}setBusy(true);const result=await onCreateAccount(accountForm);setBusy(false);if(result.error){setError(result.error);return;}setAccountForm({fullName:'',username:'',password:'',role:'cashier'});setNotice(`Akun ${result.data?.username||accountForm.username} berhasil dibuat.`);const refreshed=await onListAccounts();if(!refreshed.error)setAccounts(refreshed.data||[]);}
   async function bootstrap(){setBusy(true);setError('');const result=await onBootstrap();setBusy(false);if(result.error)setError(result.error);else setNotice('Akun ini sekarang menjadi Admin.');}
   return <section className="settings-page"><div className="settings-heading"><div><div className="eyebrow">AKUN DAN AKSES</div><h1>Pengaturan</h1><p>Kelola password dan akun staf kafe.</p></div><span className="settings-role">{isAdmin?'Admin':profile?.role==='cashier'?'Karyawan':'Kasir'}</span></div>
     {notice&&<div className="settings-notice">{notice}</div>}{error&&<div className="settings-error">{error}</div>}
     {bootstrapEligible&&!isAdmin&&<article className="settings-card bootstrap-admin"><div><h2>Jadikan akun ini Admin</h2><p>Akun ini satu-satunya akun dan belum ada Admin. Aktifkan hak Admin untuk mulai mengelola staf dan pengaturan.</p></div><button className="pay-button" disabled={busy} onClick={bootstrap}>{busy?'Memproses...':'Aktifkan Admin'}</button></article>}
     <article className="settings-card"><div className="settings-card-heading"><div><h2>Ganti password</h2><p>Perbarui password akun yang sedang masuk.</p></div></div><form className="settings-form password-form" onSubmit={changePassword}><label>Password saat ini<input type="password" autoComplete="current-password" required value={currentPassword} onChange={event=>setCurrentPassword(event.target.value)}/></label><label>Password baru<input type="password" autoComplete="new-password" minLength="8" required value={newPassword} onChange={event=>setNewPassword(event.target.value)} placeholder="Minimal 8 karakter"/></label><label>Ulangi password baru<input type="password" autoComplete="new-password" minLength="8" required value={confirmPassword} onChange={event=>setConfirmPassword(event.target.value)}/></label><button className="pay-button" disabled={busy}>Simpan password</button></form></article>
-    {isAdmin&&<article className="settings-card"><div className="settings-card-heading"><div><h2>Tambah akun</h2><p>Buat akun Admin atau Karyawan. Akun Karyawan hanya dapat membuka Kasir.</p></div></div><form className="settings-form account-form" onSubmit={createAccount}><label>Nama lengkap<input required maxLength="100" value={accountForm.fullName} onChange={event=>setAccountForm(current=>({...current,fullName:event.target.value}))} placeholder="Nama karyawan"/></label><label>Email<input type="email" required value={accountForm.email} onChange={event=>setAccountForm(current=>({...current,email:event.target.value}))} placeholder="nama@kafe.com"/></label><label>Jenis akun<select value={accountForm.role} onChange={event=>setAccountForm(current=>({...current,role:event.target.value}))}><option value="owner">Admin</option><option value="cashier">Karyawan</option></select></label><label>Password awal<input type="password" minLength="8" required value={accountForm.password} onChange={event=>setAccountForm(current=>({...current,password:event.target.value}))} placeholder="Minimal 8 karakter"/></label><button className="pay-button" disabled={busy}>{busy?'Membuat akun...':'Buat akun'}</button></form><div className="accounts-list"><h3>Akun staf</h3>{accounts.length?accounts.map(account=><div className="account-row" key={account.id}><div><b>{account.full_name||account.email}</b><small>{account.email}</small></div><span>{['owner','manager'].includes(account.role)?'Admin':'Karyawan'}</span></div>):<p>Belum ada akun staf.</p>}</div></article>}
+    {isAdmin&&<article className="settings-card"><div className="settings-card-heading"><div><h2>Tambah akun</h2><p>Buat akun menggunakan username dan password tanpa email. Karyawan hanya dapat membuka Kasir.</p></div></div><form className="settings-form account-form" onSubmit={createAccount}><label>Nama lengkap<input required maxLength="100" value={accountForm.fullName} onChange={event=>setAccountForm(current=>({...current,fullName:event.target.value}))} placeholder="Nama karyawan"/></label><label>Username<input required minLength="3" maxLength="32" pattern="[A-Za-z0-9._-]+" value={accountForm.username} onChange={event=>setAccountForm(current=>({...current,username:event.target.value}))} placeholder="contoh: kasir01"/></label><label>Jenis akun<select value={accountForm.role} onChange={event=>setAccountForm(current=>({...current,role:event.target.value}))}><option value="owner">Admin</option><option value="cashier">Karyawan</option></select></label><label>Password awal<input type="password" minLength="8" required value={accountForm.password} onChange={event=>setAccountForm(current=>({...current,password:event.target.value}))} placeholder="Minimal 8 karakter"/></label><button className="pay-button" disabled={busy}>{busy?'Membuat akun...':'Buat akun'}</button></form><div className="accounts-list"><h3>Akun staf</h3>{accounts.length?accounts.map(account=><div className="account-row" key={account.id}><div><b>{account.full_name||account.username}</b><small>Username: {account.username}</small></div><span>{['owner','manager'].includes(account.role)?'Admin':'Karyawan'}</span></div>):<p>Belum ada akun staf.</p>}</div></article>}
   </section>;
 }
 

@@ -17,13 +17,44 @@ Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ error: "Method tidak didukung." }, 405);
 
-  const authorization = request.headers.get("Authorization") || "";
-  const token = authorization.replace(/^Bearer\s+/i, "");
-  if (!token) return json({ error: "Sesi login tidak ditemukan." }, 401);
-
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !serviceRoleKey) return json({ error: "Konfigurasi server Supabase belum lengkap." }, 500);
+
+  let body: { action?: string; fullName?: string; username?: string; email?: string; password?: string; role?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "Permintaan tidak valid." }, 400);
+  }
+
+  if (body.action === "login") {
+    const username = body.username?.trim().toLowerCase() || "";
+    const password = body.password || "";
+    if (!/^[a-z0-9._-]{3,32}$/.test(username) || !password) return json({ error: "Username atau password salah." }, 401);
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!anonKey) return json({ error: "Konfigurasi login belum lengkap." }, 500);
+    const adminForLogin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data: profile } = await adminForLogin.from("profiles").select("id").eq("username", username).maybeSingle();
+    if (!profile) return json({ error: "Username atau password salah." }, 401);
+    const { data: userData, error: userError } = await adminForLogin.auth.admin.getUserById(profile.id);
+    if (userError || !userData.user?.email) return json({ error: "Username atau password salah." }, 401);
+    const publicAuth = createClient(supabaseUrl, anonKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data: loginData, error: loginError } = await publicAuth.auth.signInWithPassword({
+      email: userData.user.email,
+      password,
+    });
+    if (loginError || !loginData.session) return json({ error: "Username atau password salah." }, 401);
+    return json({ session: loginData.session });
+  }
+
+  const authorization = request.headers.get("Authorization") || "";
+  const token = authorization.replace(/^Bearer\s+/i, "");
+  if (!token) return json({ error: "Sesi login tidak ditemukan." }, 401);
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -31,13 +62,6 @@ Deno.serve(async (request) => {
   const { data: authData, error: authError } = await admin.auth.getUser(token);
   if (authError || !authData.user) return json({ error: "Sesi login tidak valid." }, 401);
   const caller = authData.user;
-
-  let body: { action?: string; fullName?: string; email?: string; password?: string; role?: string };
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: "Permintaan tidak valid." }, 400);
-  }
 
   const { data: callerProfile, error: profileError } = await admin
     .from("profiles").select("role").eq("id", caller.id).maybeSingle();
@@ -70,7 +94,7 @@ Deno.serve(async (request) => {
 
   if (body.action === "list") {
     const [{ data: profiles, error: profilesError }, { data: usersData, error: usersError }] = await Promise.all([
-      admin.from("profiles").select("id,full_name,role,created_at").order("created_at"),
+      admin.from("profiles").select("id,full_name,username,role,created_at").order("created_at"),
       admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
     ]);
     if (profilesError || usersError) return json({ error: "Daftar akun tidak dapat dimuat." }, 500);
@@ -80,19 +104,21 @@ Deno.serve(async (request) => {
       full_name: profile.full_name,
       role: profile.role,
       created_at: profile.created_at,
-      email: usersById.get(profile.id)?.email || "",
+      username: profile.username || usersById.get(profile.id)?.email?.split("@")[0] || "",
     }));
     return json({ accounts });
   }
 
   if (body.action === "create") {
     const fullName = body.fullName?.trim();
-    const email = body.email?.trim().toLowerCase();
+    const username = body.username?.trim().toLowerCase();
     const password = body.password || "";
     const role = body.role;
-    if (!fullName || !email || !email.includes("@") || password.length < 8 || !["owner", "cashier"].includes(role || "")) {
-      return json({ error: "Nama, email, password minimal 8 karakter, dan jenis akun harus diisi dengan benar." }, 400);
+    if (!fullName || !username || !/^[a-z0-9._-]{3,32}$/.test(username) || password.length < 8 || !["owner", "cashier"].includes(role || "")) {
+      return json({ error: "Nama, username (3-32 karakter: huruf, angka, titik, garis bawah, atau strip), password minimal 8 karakter, dan jenis akun harus diisi dengan benar." }, 400);
     }
+
+    const email = `${username}@kasir.invalid`;
 
     const { data: created, error: createError } = await admin.auth.admin.createUser({
       email,
@@ -105,13 +131,14 @@ Deno.serve(async (request) => {
     const { error: saveError } = await admin.from("profiles").upsert({
       id: created.user.id,
       full_name: fullName,
+      username,
       role,
     });
     if (saveError) {
       await admin.auth.admin.deleteUser(created.user.id);
       return json({ error: "Akun Auth berhasil dibuat tetapi profilnya gagal disimpan; akun dibatalkan." }, 500);
     }
-    return json({ account: { id: created.user.id, full_name: fullName, email, role } }, 201);
+    return json({ account: { id: created.user.id, full_name: fullName, username, role } }, 201);
   }
 
   return json({ error: "Aksi tidak dikenal." }, 400);
