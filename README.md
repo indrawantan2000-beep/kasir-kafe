@@ -1,4 +1,4 @@
-﻿# Kedai — Kasir Mahjong & Resto
+# Kedai — Kasir Mahjong & Resto
 
 Aplikasi kasir untuk sewa meja Mahjong per jam dan pesanan resto, dengan ringkasan dashboard, login Supabase Auth, pilihan meja, dan penyimpanan transaksi.
 
@@ -15,7 +15,7 @@ Jalankan ulang `supabase/mahjong-rental.sql` setelah ada pembaruan fitur Mahjong
 
 Saat sesi Mahjong aktif, pilih menu makanan/minuman pada halaman meja. Pesanan tersimpan bersama sesi. Pilih metode pembayaran lalu tekan **Selesaikan sesi & tagih** untuk menyimpan satu bill berisi sewa, menu, dan pajak makanan 10% dalam satu transaksi database.
 
-Menu **Produk** dipakai untuk menambah, mengubah, dan menonaktifkan produk. Foto diunggah ke bucket `product-images` dan tampil pada kartu menu resto serta Mahjong. Tombol **Hapus** menonaktifkan produk agar catatan transaksi lama tetap aman.
+Menu **Produk** dipakai untuk menambah, mengubah nama, foto, kategori, dan harga, serta menonaktifkan produk. Stok dikelola terpisah. Foto diunggah ke bucket `product-images` dan tampil pada kartu menu resto serta Mahjong. Tombol **Hapus** menonaktifkan produk agar catatan transaksi lama tetap aman.
 
 Meja sewa Mahjong dan meja dine-in resto disimpan terpisah. Dashboard menghitung omzet dari transaksi yang berstatus paid dan sesi Mahjong yang sudah selesai. Perhitungan harga/pajak order resto masih berada di browser dan perlu dipindahkan ke database sebelum operasional penuh.
 
