@@ -42,7 +42,7 @@ function Login({ onLogin }) {
     if (loginError || !data?.session) setError('Username atau password salah. Periksa kembali data login.');
     else onLogin(data.session);
   }
-  return <main className="login-page"><form className="login-card" onSubmit={submit}><img className="login-logo" src={logoUrl} alt="Fourfun Mahjong Cafe"/><h1>Masuk ke kasir</h1><p>Masuk menggunakan username dan password.</p><label>Username atau email<input autoComplete="username" required value={username} onChange={e=>setUsername(e.target.value)} placeholder="username"/></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Masukkan password"/></label>{error&&<div className="login-error">{error}</div>}<button className="pay-button" disabled={busy}>{busy?'Memeriksa akun…':'Masuk'}</button>{!supabase&&<div className="login-error">Koneksi Supabase belum diatur pada deployment ini.</div>}</form></main>;
+  return <main className="login-page"><form className="login-card" onSubmit={submit}><div className="login-logo-wrap"><img className="login-logo" src={logoUrl} alt="Fourfun Mahjong Cafe"/></div><h1>Masuk ke kasir</h1><p>Masuk menggunakan username dan password.</p><label>Username atau email<input autoComplete="username" required value={username} onChange={e=>setUsername(e.target.value)} placeholder="username"/></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Masukkan password"/></label>{error&&<div className="login-error">{error}</div>}<button className="pay-button" disabled={busy}>{busy?'Memeriksa akun…':'Masuk'}</button>{!supabase&&<div className="login-error">Koneksi Supabase belum diatur pada deployment ini.</div>}</form></main>;
 }
 
 function TablePicker({ tables, loading, message, onSelectTable, onTakeAway }) {
@@ -53,11 +53,10 @@ function DashboardPanel({ stats, onMahjong, rentalReady, clock, isAdmin, period,
   const [selectedOrder,setSelectedOrder]=useState(null);
   const cards = [
     { icon: 'Rp', value: money(stats.todayRevenue), label: `Pendapatan ${stats.periodLabel||'hari ini'}`, tone: 'green' },
-    { icon: '%', value: `${stats.occupancy}%`, label: 'Okupansi meja Mahjong', tone: 'blue' },
+    { icon: '#', value: String(stats.totalTransactions||0), label: 'Total Transaksi', tone: 'blue' },
     { icon: 'M', value: money(stats.mahjongRevenue), label: 'Pendapatan Mahjong', tone: 'cyan' },
     { icon: 'R', value: money(stats.restoRevenue), label: 'Pendapatan resto', tone: 'orange' },
-    { icon: '◷', value: `${stats.averageHours} jam`, label: 'Rata-rata durasi sesi', tone: 'purple' },
-    { icon: '!', value: String(stats.lowStock), label: 'Stok menipis', tone: 'red' }
+    { icon: '◷', value: `${stats.averageHours} jam`, label: 'Rata2 Durasi Sesi', tone: 'purple' }
   ];
   const totalSplit = stats.mahjongRevenue + stats.restoRevenue || 1;
   const maxMenu = Math.max(1, ...stats.topMenus.map(item => item.quantity));
@@ -251,7 +250,7 @@ function App() {
   const [storeClosing, setStoreClosing] = useState(null);
   const [showStoreClosing, setShowStoreClosing] = useState(false);
   const [closingStore, setClosingStore] = useState(false);
-  const [stats, setStats] = useState({ todayRevenue: 0, restoRevenue: 0, mahjongRevenue: 0, occupancy: 0, averageHours: 0, lowStock: 0, cash: 0, qris: 0, card: 0, topMenus: [], recentOrders: [], activeTables: [] });
+  const [stats, setStats] = useState({ todayRevenue: 0, restoRevenue: 0, mahjongRevenue: 0, occupancy: 0, averageHours: 0, lowStock: 0, totalTransactions: 0, cash: 0, qris: 0, card: 0, topMenus: [], recentOrders: [], activeTables: [] });
   const [dashboardPeriod, setDashboardPeriod] = useState('today');
   const [customStart, setCustomStart] = useState(()=>localDateInput(new Date()));
   const [customEnd, setCustomEnd] = useState(()=>localDateInput(new Date()));
@@ -391,6 +390,7 @@ function App() {
         todayRevenue:orderRevenue||mahjongRevenue,
         restoRevenue:Math.max(0,orderRevenue-mahjongRevenue),
         mahjongRevenue,
+        totalTransactions: paidOrders.length,
         occupancy:(rentalTables||[]).length?Math.round(tableRows.length/(rentalTables||[]).length*100):0,
         averageHours:Math.round(averageMs/360000)/10,
         lowStock:(products||[]).filter(product=>Number(product.stock)<=5).length,
@@ -404,7 +404,7 @@ function App() {
       });
     })();
     return ()=>{active=false;};
-  }, [session,loading,isAdmin,dashboardPeriod,customStart,customEnd]);
+  }, [session,loading,isAdmin,dashboardPeriod,customStart,customEnd,screen]);
 
   useEffect(() => {
     if (!session || loading || isAdmin) return;
@@ -629,7 +629,7 @@ function App() {
   if (!session) return <Login onLogin={nextSession=>{setSession(nextSession);setScreen('dashboard');}}/>;
 
   return <div className={screen==='dashboard'?'app dashboard-mode':'app'}>
-    <aside className="sidebar"><div className="brand"><img className="brand-logo" src={logoUrl} alt="Fourfun Mahjong Cafe"/></div><div className="side-label">MENU UTAMA</div><nav>
+    <aside className="sidebar"><div className="brand"><div className="brand-logo-wrap"><img className="brand-logo" src={logoUrl} alt="Fourfun Mahjong Cafe"/></div></div><div className="side-label">MENU UTAMA</div><nav>
   {(isAdmin||profile?.role==='cashier')&&<button className={`nav-item ${screen==='dashboard'?'selected':''}`} onClick={()=>{setDashboardPeriod('today');setScreen('dashboard');}}><LayoutDashboard size={18}/><span>Dashboard</span></button>}
   <button className={`nav-item ${screen==='mahjong'||screen==='mahjong-table'?'selected':''}`} onClick={()=>setScreen('mahjong')}><Armchair size={18}/><span>Kasir</span></button>
   <button className={`nav-item ${screen==='history'?'selected':''}`} onClick={()=>setScreen('history')}><CalendarDays size={18}/><span>Riwayat harian</span></button>{isAdmin&&<><button className={`nav-item ${screen==='inventory'?'selected':''}`} onClick={()=>setScreen('inventory')}><Boxes size={18}/><span>Inventory</span></button><button className={`nav-item ${screen==='products'?'selected':''}`} onClick={()=>setScreen('products')}><Package size={18}/><span>Produk</span></button></>}
