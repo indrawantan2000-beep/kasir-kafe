@@ -144,39 +144,87 @@ function StoreClosingDialog({ onClose, onConfirm, saving }) {
 }
 
 function HistoryPage({ isAdmin }) {
-  const [date, setDate] = useState(()=>localDateInput(new Date()));
+  const currentMonth = localDateInput(new Date()).slice(0, 7);
+  const [month, setMonth] = useState(currentMonth);
+  const [closings, setClosings] = useState([]);
+  const [selectedDate, setSelectedDate] = useState(null);
   const [orders, setOrders] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
+  const [loadingOrders, setLoadingOrders] = useState(false);
   const [historyError, setHistoryError] = useState('');
-  const [storeClosing, setStoreClosing] = useState(null);
-  useEffect(()=>{
-    if(!supabase) return;
-    if(!date){setOrders([]);setLoadingHistory(false);return;}
+  const selectedClosing = closings.find(item => item.business_date === selectedDate) || null;
+  const [year, monthNumber] = month.split('-').map(Number);
+  const monthStart = new Date(year, monthNumber - 1, 1);
+  const daysInMonth = new Date(year, monthNumber, 0).getDate();
+  const monthLabel = monthStart.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
 
-    let active=true;
-    const start=new Date(`${date}T00:00:00`);
-    const end=new Date(start); end.setDate(end.getDate()+1);
-    setLoadingHistory(true); setHistoryError('');
-    Promise.all([
-      supabase.from('orders').select('id,order_number,order_type,table_number,status,payment_method,subtotal,tax,total,items,created_at,paid_at').eq('status','paid').gte('created_at',start.toISOString()).lt('created_at',end.toISOString()).order('created_at',{ascending:false}),
-      supabase.from('store_closings').select('*').eq('business_date',date).maybeSingle()
-    ]).then(([{data,error},{data:closingData}])=>{
-      if(!active) return;
-      if(error) setHistoryError(`Riwayat tidak dapat dimuat: ${error.message}`);
-      setOrders(data||[]); setStoreClosing(closingData||null); setLoadingHistory(false);
+  useEffect(() => {
+    if (!supabase) { setLoadingHistory(false); setHistoryError('Koneksi Supabase belum tersedia.'); return; }
+    let active = true;
+    const firstDate = `${month}-01`;
+    const lastDate = `${month}-${String(daysInMonth).padStart(2, '0')}`;
+    setLoadingHistory(true);
+    setHistoryError('');
+    supabase.from('store_closings').select('*').gte('business_date', firstDate).lte('business_date', lastDate).order('business_date', { ascending: true }).then(({ data, error }) => {
+      if (!active) return;
+      if (error) setHistoryError(`Daftar tutup toko gagal dimuat: ${error.message}`);
+      setClosings(data || []);
+      setLoadingHistory(false);
     });
-    return ()=>{active=false;};
-  },[date,isAdmin]);
-  const totals=orders.reduce((result,order)=>{result.revenue+=Number(order.total||0);result.cash+=order.payment_method==='cash'?Number(order.total||0):0;result.qris+=order.payment_method==='qris'?Number(order.total||0):0;result.card+=order.payment_method==='debit'?Number(order.total||0):0;return result;},{revenue:0,cash:0,qris:0,card:0});
-  return <section className="daily-history"><div className="history-heading"><div><div className="eyebrow">LAPORAN KASIR</div><h1>Riwayat harian</h1><p>Rincian omzet, metode pembayaran, dan item transaksi.</p></div><label className="history-date"><CalendarDays size={17}/><span>Tanggal</span>{isAdmin?<input type="date" value={date} onChange={event=>setDate(event.target.value)}/>:<b>{new Date(`${date}T00:00:00`).toLocaleDateString('id-ID')}</b>}</label></div>
-    <div className="history-summary"><article><span>Omzet</span><b>{money(totals.revenue)}</b></article><article><span>Jumlah transaksi</span><b>{orders.length}</b></article><article><span>Cash / Tunai</span><b>{money(totals.cash)}</b></article><article><span>QRIS</span><b>{money(totals.qris)}</b></article><article><span>Kartu debit/kredit</span><b>{money(totals.card)}</b></article></div>
-    {storeClosing&&<article className={`store-close-result ${Number(storeClosing.difference)===0?'balanced':Number(storeClosing.difference)>0?'surplus':'shortage'}`}><div><div className="eyebrow">TOKO DITUTUP</div><h2>Rekonsiliasi kas harian</h2><p>Ditutup {new Date(storeClosing.closed_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</p></div><div className="store-close-result-grid"><div><small>Omzet seharusnya</small><b>{money(storeClosing.expected_total)}</b></div><div><small>Aktual dihitung</small><b>{money(storeClosing.actual_total)}</b></div><div><small>Selisih</small><b>{Number(storeClosing.difference)>0?'+':''}{money(storeClosing.difference)}</b></div></div><div className="store-close-method-detail">{[["Tunai","expected_cash","actual_cash"],["QRIS","expected_qris","actual_qris"],["Kartu","expected_debit","actual_debit"]].map(([label,expectedKey,actualKey])=><span key={label}>{label}: {money(storeClosing[actualKey])} / target {money(storeClosing[expectedKey])} / selisih {money(Number(storeClosing[actualKey])-Number(storeClosing[expectedKey]))}</span>)}</div></article>}
-    <div className="history-table-card"><div className="history-table-title"><div><h2>Detail penjualan</h2><p>{new Date(`${date}T00:00:00`).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p></div><span>{orders.length} transaksi</span></div>
-      {historyError&&<div className="app-message">{historyError}</div>}{loadingHistory?<div className="data-empty">Memuat riwayat...</div>:orders.length?<div className="history-table-wrap"><table className="history-table"><thead><tr><th>Waktu / No. transaksi</th><th>Jenis pesanan</th><th>Rincian menu</th><th>Pembayaran</th><th className="align-right">Total</th></tr></thead><tbody>{orders.map(order=><tr key={order.id}><td><b>{new Date(order.paid_at||order.created_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</b><small>#{order.order_number||String(order.id).slice(0,8)}</small></td><td>{order.order_type==='take_away'?'Take away':order.items?.some(item=>(item.product_name||'').startsWith('Sewa Mahjong'))?`Mahjong · Meja ${String(order.table_number||'').padStart(2,'0')}`:`Dine in · Meja ${String(order.table_number||'').padStart(2,'0')}`}</td><td>{Array.isArray(order.items)&&order.items.length?order.items.map((item,index)=><div className="history-line-item" key={`${order.id}-${index}`}><span>{item.product_name||item.name||'Menu'} × {item.quantity||1}</span><b>{money(item.subtotal??Number(item.unit_price||0)*Number(item.quantity||1))}</b></div>):<span className="muted">Rincian item tidak tersedia</span>}</td><td><span className="payment-pill">{order.payment_method==='cash'?'Cash':order.payment_method==='qris'?'QRIS':'Kartu'}</span></td><td className="align-right"><b>{money(order.total)}</b></td></tr>)}</tbody></table></div>:<div className="data-empty">Belum ada transaksi pada tanggal ini.</div>}
-    </div>
+    return () => { active = false; };
+  }, [month, daysInMonth, isAdmin]);
+
+  useEffect(() => {
+    if (!selectedClosing || !selectedDate || !supabase) { setOrders([]); return; }
+    let active = true;
+    const start = new Date(`${selectedDate}T00:00:00`);
+    const end = new Date(start); end.setDate(end.getDate() + 1);
+    setLoadingOrders(true);
+    supabase.from('orders').select('id,order_number,order_type,table_number,status,payment_method,subtotal,tax,total,items,created_at,paid_at').eq('status', 'paid').gte('created_at', start.toISOString()).lt('created_at', end.toISOString()).order('created_at', { ascending: false }).then(({ data, error }) => {
+      if (!active) return;
+      if (error) setHistoryError(`Detail penjualan gagal dimuat: ${error.message}`);
+      setOrders(data || []);
+      setLoadingOrders(false);
+    });
+    return () => { active = false; };
+  }, [selectedDate, selectedClosing?.id]);
+
+  function shiftMonth(delta) {
+    const next = new Date(year, monthNumber - 1 + delta, 1);
+    const nextKey = localDateInput(next).slice(0, 7);
+    if (nextKey > currentMonth) return;
+    setMonth(nextKey);
+    setSelectedDate(null);
+    setHistoryError('');
+  }
+  const totals = orders.reduce((result, order) => {
+    const amount = Number(order.total || 0);
+    result.revenue += amount;
+    result.cash += order.payment_method === 'cash' ? amount : 0;
+    result.qris += order.payment_method === 'qris' ? amount : 0;
+    result.card += order.payment_method === 'debit' ? amount : 0;
+    return result;
+  }, { revenue: 0, cash: 0, qris: 0, card: 0 });
+  const dates = Array.from({ length: daysInMonth }, (_, index) => {
+    const day = index + 1;
+    const date = `${month}-${String(day).padStart(2, '0')}`;
+    return { day, date, closing: closings.find(item => item.business_date === date) };
+  });
+
+  return <section className="daily-history">
+    <div className="history-heading"><div><div className="eyebrow">LAPORAN KASIR</div><h1>Riwayat harian</h1><p>Pilih tanggal toko ditutup untuk melihat rekonsiliasi dan rincian penjualannya.</p></div></div>
+    <div className="history-month-toolbar"><button type="button" disabled={!isAdmin} onClick={() => shiftMonth(-1)} aria-label="Bulan sebelumnya"><ArrowLeft size={15}/></button><h2>{monthLabel}</h2><button type="button" disabled={!isAdmin || month >= currentMonth} onClick={() => shiftMonth(1)} aria-label="Bulan berikutnya"><ArrowLeft className="month-next-icon" size={15}/></button></div>
+    {historyError && <div className="app-message">{historyError}</div>}
+    {loadingHistory ? <div className="data-empty">Memuat tanggal tutup toko...</div> : <div className="history-days-list">{dates.map(({ day, date, closing }) => <button type="button" key={date} className={`history-day-row ${closing ? 'is-closed' : ''} ${selectedDate === date ? 'is-selected' : ''}`} disabled={!closing} onClick={() => { setSelectedDate(current => current === date ? null : date); setHistoryError(''); }}><span className="history-day-number">{String(day).padStart(2, '0')}</span><span className="history-day-name">{new Date(`${date}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long' })}</span><span className={`history-day-status ${closing ? 'closed' : ''}`}>{closing ? 'Toko ditutup' : date > localDateInput(new Date()) ? 'Belum tiba' : !isAdmin && date !== localDateInput(new Date()) ? '—' : 'Belum tutup toko'}</span>{closing ? <><span className="history-day-revenue">Omzet {money(closing.expected_total)}</span><span className={`history-day-difference ${Number(closing.difference) < 0 ? 'negative' : ''}`}>Selisih {Number(closing.difference) > 0 ? '+' : ''}{money(closing.difference)}</span><ChevronDown className={selectedDate === date ? 'is-open' : ''} size={16}/></> : <span className="history-day-empty">—</span>}</button>)}</div>}
+    {selectedClosing && <>
+      <article className={`store-close-result ${Number(selectedClosing.difference) === 0 ? 'balanced' : Number(selectedClosing.difference) > 0 ? 'surplus' : 'shortage'}`}><div><div className="eyebrow">DETAIL TUTUP TOKO</div><h2>{new Date(`${selectedDate}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h2><p>Ditutup {new Date(selectedClosing.closed_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}{selectedClosing.notes ? ` · ${selectedClosing.notes}` : ''}</p></div><div className="store-close-result-grid"><div><small>Omzet seharusnya</small><b>{money(selectedClosing.expected_total)}</b></div><div><small>Uang aktual</small><b>{money(selectedClosing.actual_total)}</b></div><div><small>Selisih total</small><b>{Number(selectedClosing.difference) > 0 ? '+' : ''}{money(selectedClosing.difference)}</b></div></div><div className="store-close-method-detail">{[['Tunai', 'expected_cash', 'actual_cash'], ['QRIS', 'expected_qris', 'actual_qris'], ['Kartu debit/kredit', 'expected_debit', 'actual_debit']].map(([label, expectedKey, actualKey]) => <span key={label}><b>{label}</b><br/>Target {money(selectedClosing[expectedKey])} · Aktual {money(selectedClosing[actualKey])} · Selisih {Number(selectedClosing[actualKey]) - Number(selectedClosing[expectedKey]) > 0 ? '+' : ''}{money(Number(selectedClosing[actualKey]) - Number(selectedClosing[expectedKey]))}</span>)}</div></article>
+      <div className="history-summary"><article><span>Omzet tercatat</span><b>{money(totals.revenue)}</b></article><article><span>Jumlah transaksi</span><b>{orders.length}</b></article><article><span>Cash / Tunai</span><b>{money(totals.cash)}</b></article><article><span>QRIS</span><b>{money(totals.qris)}</b></article><article><span>Kartu debit/kredit</span><b>{money(totals.card)}</b></article></div>
+      <div className="history-table-card"><div className="history-table-title"><div><h2>Detail penjualan</h2><p>{new Date(`${selectedDate}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div><span>{orders.length} transaksi</span></div>
+        {loadingOrders ? <div className="data-empty">Memuat rincian transaksi...</div> : orders.length ? <div className="history-table-wrap"><table className="history-table"><thead><tr><th>Waktu / No. transaksi</th><th>Jenis pesanan</th><th>Rincian menu</th><th>Pembayaran</th><th className="align-right">Total</th></tr></thead><tbody>{orders.map(order => <tr key={order.id}><td><b>{new Date(order.paid_at || order.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</b><small>#{order.order_number || String(order.id).slice(0, 8)}</small></td><td>{order.order_type === 'take_away' ? 'Take away' : order.items?.some(item => (item.product_name || '').startsWith('Sewa Mahjong')) ? `Mahjong · Meja ${String(order.table_number || '').padStart(2, '0')}` : `Dine in · Meja ${String(order.table_number || '').padStart(2, '0')}`}</td><td>{Array.isArray(order.items) && order.items.length ? order.items.map((item, index) => <div className="history-line-item" key={`${order.id}-${index}`}><span>{item.product_name || item.name || 'Menu'} × {item.quantity || 1}</span><b>{money(item.subtotal ?? Number(item.unit_price || 0) * Number(item.quantity || 1))}</b></div>) : <span className="muted">Rincian item tidak tersedia</span>}</td><td><span className="payment-pill">{order.payment_method === 'cash' ? 'Cash' : order.payment_method === 'qris' ? 'QRIS' : 'Kartu'}</span></td><td className="align-right"><b>{money(order.total)}</b></td></tr>)}</tbody></table></div> : <div className="data-empty">Tidak ada detail penjualan pada tanggal penutupan ini.</div>}
+      </div>
+    </>}
   </section>;
 }
-
 function InventoryPage({products,loading,onSaveStock}) {
   const [search,setSearch]=useState('');
   const [drafts,setDrafts]=useState({});
