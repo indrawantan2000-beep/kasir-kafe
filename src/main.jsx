@@ -572,7 +572,7 @@ function App() {
               ({ data, error } = await supabase.rpc('adjust_mahjong_food_stock', { p_session_id: selectedMahjongSession.id, p_product_id: id, p_delta: delta }));
               if (!error) {
                 // Continue with the successful server response below.
-              } else setMessage(`Stok ${product?.name || 'produk'} tercatat ${latestStock}, tetapi belum dapat dipesan. Coba lagi sebentar.`);
+              } else setMessage(`Stok ${product?.name || 'produk'} tercatat ${latestStock}, tetapi Supabase menolak pesanan: ${error.message || 'error tidak diketahui'}`);
             } else setMessage(`Stok ${product?.name || 'produk'} sudah habis; pesanan tidak berubah.`);
           } else setMessage(`Stok ${product?.name || 'produk'} berubah; pesanan tidak berubah. Coba pilih lagi.`);
         } else setMessage(`Pesanan belum tersimpan: ${detail}`);
