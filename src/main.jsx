@@ -445,6 +445,20 @@ function App() {
       return { ...product, id: item.product_id, name: item.product_name, price: Number(item.unit_price), qty: Number(item.quantity) };
     }));
   }, [selectedMahjongSession?.id, selectedMahjongSession?.food_items, allProducts]);
+  useEffect(() => {
+    if (screen !== 'mahjong-table' || !selectedMahjongSession || !supabase) return;
+    let active = true;
+    const refreshStock = async () => {
+      const { data, error } = await supabase.from('products').select('id,stock').eq('is_available', true);
+      if (error || !active) return;
+      const stocks = new Map((data || []).map(row => [row.id, Number(row.stock || 0)]));
+      setAllProducts(current => current.map(product => stocks.has(product.id) ? { ...product, stock: stocks.get(product.id) } : product));
+      setMenu(current => current.map(product => stocks.has(product.id) ? { ...product, stock: stocks.get(product.id) } : product));
+    };
+    refreshStock();
+    const timer = window.setInterval(refreshStock, 10000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [screen, selectedMahjongSession?.id]);
   const currentMahjongCharge = selectedMahjongSession ? calculateMahjongAmount(selectedMahjongSession.started_at, clock, selectedMahjongSession) : 0;
   const mahjongFoodSubtotal = mahjongCart.reduce((sum, item) => sum + item.price * item.qty, 0);
   const mahjongFoodTax = Math.round(mahjongFoodSubtotal * 0.1);
@@ -543,13 +557,26 @@ function App() {
     mahjongCartUpdateLock.current = true;
     setUpdatingMahjongCart(true);
     try {
-      const { data, error } = await supabase.rpc('adjust_mahjong_food_stock', {
+      let { data, error } = await supabase.rpc('adjust_mahjong_food_stock', {
         p_session_id: selectedMahjongSession.id, p_product_id: id, p_delta: delta
       });
       if (error) {
         const detail = error.message || '';
-        setMessage(detail.toLowerCase().includes('stock') || detail.toLowerCase().includes('stok') ? `Stok ${product?.name || 'produk'} tidak cukup; pesanan tidak berubah.` : `Pesanan belum tersimpan: ${detail}`);
-        return;
+        if (detail.toLowerCase().includes('stock') || detail.toLowerCase().includes('stok')) {
+          const { data: latest } = await supabase.from('products').select('stock').eq('id', id).maybeSingle();
+          if (latest) {
+            const latestStock = Number(latest.stock || 0);
+            setAllProducts(current => current.map(row => row.id === id ? { ...row, stock: latestStock } : row));
+            setMenu(current => current.map(row => row.id === id ? { ...row, stock: latestStock } : row));
+            if (latestStock > 0) {
+              ({ data, error } = await supabase.rpc('adjust_mahjong_food_stock', { p_session_id: selectedMahjongSession.id, p_product_id: id, p_delta: delta }));
+              if (!error) {
+                // Continue with the successful server response below.
+              } else setMessage(`Stok ${product?.name || 'produk'} tercatat ${latestStock}, tetapi belum dapat dipesan. Coba lagi sebentar.`);
+            } else setMessage(`Stok ${product?.name || 'produk'} sudah habis; pesanan tidak berubah.`);
+          } else setMessage(`Stok ${product?.name || 'produk'} berubah; pesanan tidak berubah. Coba pilih lagi.`);
+        } else setMessage(`Pesanan belum tersimpan: ${detail}`);
+        if (error) return;
       }
       const foodItems = data?.food_items || [];
       setMahjongCart(foodItems.map(item => {
@@ -567,7 +594,6 @@ function App() {
     } finally { mahjongCartUpdateLock.current = false; setUpdatingMahjongCart(false); }
   }
   function addMahjongFood(product) {
-    if (Number(product.stock) <= 0) { setMessage(`Stok ${product.name} habis.`); return; }
     changeMahjongQty(product.id, 1);
   }
 
