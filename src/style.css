@@ -252,3 +252,34 @@
 .app.dark-mode .rate-save-button{background:rgba(62,125,174,.23);border-color:rgba(145,197,236,.3);color:#e5f3ff}
 .app.dark-mode .stock-empty{background:rgba(169,55,64,.26);color:#ffc2c6!important}
 .app.dark-mode .stock-out .add{background:rgba(117,47,56,.62);color:#ffd7da}
+
+/* Dark mode: keep settings forms and closed-day transaction details readable. */
+.app.dark-mode .settings-card{background:linear-gradient(145deg,rgba(37,77,112,.84),rgba(25,57,88,.86));border-color:rgba(132,184,224,.3);box-shadow:0 12px 32px rgba(0,0,0,.2),inset 0 1px rgba(229,244,255,.08);backdrop-filter:blur(20px) saturate(150%)}
+.app.dark-mode .settings-card-heading h2,.app.dark-mode .bootstrap-admin h2{color:#f0f7ff}
+.app.dark-mode .settings-heading p,.app.dark-mode .settings-card-heading p,.app.dark-mode .settings-form label,.app.dark-mode .accounts-list>p{color:#c2d7ea}
+.app.dark-mode .settings-role,.app.dark-mode .account-row>span{background:rgba(105,174,225,.2);border:1px solid rgba(156,207,244,.28);color:#e5f4ff}
+.app.dark-mode .settings-form input,.app.dark-mode .settings-form select{background:rgba(10,29,49,.7);border-color:rgba(147,194,229,.3);color:#f0f7ff;box-shadow:inset 0 1px rgba(220,240,255,.035)}
+.app.dark-mode .settings-form input::placeholder{color:#9fb8cf;opacity:1}
+.app.dark-mode .settings-form input:focus,.app.dark-mode .settings-form select:focus{border-color:#76bdf0;box-shadow:0 0 0 3px rgba(86,167,226,.18)}
+.app.dark-mode .settings-form select option{background:#17324d;color:#edf6ff}
+.app.dark-mode .settings-form .pay-button{background:linear-gradient(135deg,#318bd0,#1765a6);border-color:rgba(160,213,250,.35);color:#fff;box-shadow:0 8px 18px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.18)}
+.app.dark-mode .accounts-list{border-color:rgba(147,194,229,.22)}
+.app.dark-mode .accounts-list h3{color:#dceeff}
+.app.dark-mode .account-row{border-color:rgba(147,194,229,.18)}
+.app.dark-mode .account-row>div>b{color:#e6f3ff}
+.app.dark-mode .account-row>div>small{color:#a9c1d8}
+.app.dark-mode .settings-notice{background:rgba(37,121,83,.22);border-color:rgba(111,206,157,.32);color:#d8ffe8}
+.app.dark-mode .settings-error{background:rgba(155,52,62,.24);border-color:rgba(255,137,147,.32);color:#ffd9dc}
+.app.dark-mode .history-transaction{background:linear-gradient(145deg,rgba(24,49,73,.94),rgba(17,38,59,.96));border-color:rgba(132,184,224,.24);box-shadow:inset 0 1px rgba(229,244,255,.04)}
+.app.dark-mode .history-transaction>header{background:rgba(73,126,170,.22);border-color:rgba(147,194,229,.2)}
+.app.dark-mode .history-transaction>header>div:first-child>b{color:#eff7ff}
+.app.dark-mode .history-transaction>header>div:first-child>span,.app.dark-mode .history-transaction-meta{color:#b5cce1}
+.app.dark-mode .history-transaction-items>div{border-color:rgba(147,194,229,.16)}
+.app.dark-mode .history-transaction-items>div b{color:#e4f1ff}
+.app.dark-mode .history-transaction-items>div small{color:#a9c1d8}
+.app.dark-mode .history-transaction-items>div>strong{color:#e0efff}
+.app.dark-mode .history-transaction>footer{background:rgba(62,111,153,.18);border-top:1px solid rgba(147,194,229,.18)}
+.app.dark-mode .history-transaction>footer span{color:#aec5da}
+.app.dark-mode .history-transaction>footer b{color:#e1efff}
+.app.dark-mode .history-transaction>footer .history-transaction-total{border-color:rgba(147,194,229,.24)}
+.app.dark-mode .history-transaction>footer .history-transaction-total b{color:#8dccff}
