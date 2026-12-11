@@ -85,3 +85,5 @@
 .store-close-result-grid{margin-left:auto}.store-close-method-detail{flex:0 0 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:10px;border-top:1px solid rgba(67,101,135,.15)}.store-close-method-detail>span{font-size:9px;color:#5d7186;line-height:1.4}@media(max-width:760px){.store-close-result-grid{margin-left:0}.store-close-method-detail{grid-template-columns:1fr}}
 
 .store-close-button.store-open-button{background:linear-gradient(135deg,#277ac0,#155d9c);box-shadow:0 5px 14px rgba(27,99,158,.2)}.store-close-button.store-open-button:hover{background:linear-gradient(135deg,#328bd0,#1b6daf)}.store-close-button.store-open-button:disabled{background:#9aa3ad;box-shadow:none}
+
+.active-table-row>small{font-size:11px;color:#37516d;font-weight:600;white-space:nowrap}
