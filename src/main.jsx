@@ -775,6 +775,13 @@ function App() {
     const paidAt = new Date().toISOString();
     const { data: order, error } = await supabase.from('orders').insert({ order_type: type === 'Dine in' ? 'dine_in' : 'take_away', table_number: type === 'Dine in' ? Number(table) : null, status: 'paid', payment_method: paymentMethod, subtotal, tax, total, items: orderItems, paid_at: paidAt, created_by: session.user.id }).select('id,order_number').single();
     if (error) { setMessage(`Pesanan belum tersimpan: ${error.message}`); return; }
+    if (type === 'Take away') {
+      const quantities = new Map();
+      orderItems.forEach(item => quantities.set(item.product_id, (quantities.get(item.product_id) || 0) + item.quantity));
+      const applyStock = products => products.map(product => quantities.has(product.id) ? { ...product, stock: Math.max(0, Number(product.stock || 0) - quantities.get(product.id)) } : product);
+      setAllProducts(applyStock);
+      setMenu(applyStock);
+    }
     const { error: itemError } = await supabase.from('order_items').insert(orderItems.map(item => ({ ...item, order_id: order.id })));
     if (itemError) { setMessage(`Pesanan tersimpan, tetapi rincian item gagal: ${itemError.message}`); return; }
     setStats(current => {
