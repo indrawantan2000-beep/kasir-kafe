@@ -1,5 +1,66 @@
 -- Manual store opening state. Run after store-closing.sql.
 -- Start closed unless a Mahjong session was already active during setup.
+drop policy if exists "staff can view daily store closings" on public.store_closings;
+create policy "staff can view daily store closings" on public.store_closings
+  for select to authenticated
+  using (exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid()
+      and (p.role in ('owner','manager') or public.store_closings.business_date = ((now() at time zone 'Asia/Jakarta') - interval '6 hours')::date)
+  ));
+
+create or replace function public.get_store_day_summary(p_business_date date)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_today date := ((now() at time zone 'Asia/Jakarta') - interval '6 hours')::date;
+  v_start timestamptz;
+  v_end timestamptz;
+  v_cash integer := 0;
+  v_qris integer := 0;
+  v_debit integer := 0;
+  v_total integer := 0;
+  v_active_sessions integer := 0;
+  v_closing public.store_closings%rowtype;
+begin
+  if auth.uid() is null or not exists (select 1 from public.profiles p where p.id = auth.uid()) then
+    raise exception 'A cashier profile is required';
+  end if;
+  if p_business_date is null then raise exception 'Tanggal tutup toko tidak valid'; end if;
+  if not exists (select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','manager'))
+     and p_business_date <> v_today then
+    raise exception 'Karyawan hanya dapat melihat ringkasan hari ini';
+  end if;
+
+  v_start := (p_business_date::timestamp + interval '6 hours') at time zone 'Asia/Jakarta';
+  v_end := ((p_business_date + 1)::timestamp + interval '6 hours') at time zone 'Asia/Jakarta';
+  select coalesce(sum(total) filter (where payment_method = 'cash'), 0)::integer,
+         coalesce(sum(total) filter (where payment_method = 'qris'), 0)::integer,
+         coalesce(sum(total) filter (where payment_method = 'debit'), 0)::integer,
+         coalesce(sum(total), 0)::integer
+    into v_cash, v_qris, v_debit, v_total
+  from public.orders
+  where status = 'paid' and created_at >= v_start and created_at < v_end;
+
+  select count(*)::integer into v_active_sessions
+  from public.mahjong_sessions where status = 'active';
+  select * into v_closing from public.store_closings where business_date = p_business_date;
+
+  return jsonb_build_object(
+    'business_date', p_business_date,
+    'expected_cash', v_cash,
+    'expected_qris', v_qris,
+    'expected_debit', v_debit,
+    'expected_total', v_total,
+    'active_sessions', v_active_sessions,
+    'closing', case when found then to_jsonb(v_closing) else null end
+  );
+end;
+$$;
+
 create table if not exists public.store_status (
   singleton boolean primary key default true check (singleton),
   is_open boolean not null default false,
@@ -57,7 +118,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_today date := (now() at time zone 'Asia/Jakarta')::date;
+  v_today date := ((now() at time zone 'Asia/Jakarta') - interval '6 hours')::date;
   v_start timestamptz;
   v_end timestamptz;
   v_expected_cash integer := 0;
@@ -86,8 +147,8 @@ begin
   from public.mahjong_sessions where status = 'active';
   if v_active_sessions > 0 then raise exception 'Selesaikan semua sesi Mahjong sebelum tutup toko'; end if;
 
-  v_start := p_business_date::timestamp at time zone 'Asia/Jakarta';
-  v_end := (p_business_date + 1)::timestamp at time zone 'Asia/Jakarta';
+  v_start := (p_business_date::timestamp + interval '6 hours') at time zone 'Asia/Jakarta';
+  v_end := ((p_business_date + 1)::timestamp + interval '6 hours') at time zone 'Asia/Jakarta';
   select coalesce(sum(total) filter (where payment_method = 'cash'), 0)::integer,
          coalesce(sum(total) filter (where payment_method = 'qris'), 0)::integer,
          coalesce(sum(total) filter (where payment_method = 'debit'), 0)::integer,

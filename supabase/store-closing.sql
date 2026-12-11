@@ -26,7 +26,7 @@ create policy "staff can view daily store closings" on public.store_closings
   using (exists (
     select 1 from public.profiles p
     where p.id = auth.uid()
-      and (p.role in ('owner','manager') or public.store_closings.business_date = (now() at time zone 'Asia/Jakarta')::date)
+      and (p.role in ('owner','manager') or public.store_closings.business_date = ((now() at time zone 'Asia/Jakarta') - interval '6 hours')::date)
   ));
 
 create or replace function public.get_store_day_summary(p_business_date date)
@@ -36,7 +36,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_today date := (now() at time zone 'Asia/Jakarta')::date;
+  v_today date := ((now() at time zone 'Asia/Jakarta') - interval '6 hours')::date;
   v_start timestamptz;
   v_end timestamptz;
   v_cash integer := 0;
@@ -55,8 +55,8 @@ begin
     raise exception 'Karyawan hanya dapat melihat ringkasan hari ini';
   end if;
 
-  v_start := p_business_date::timestamp at time zone 'Asia/Jakarta';
-  v_end := (p_business_date + 1)::timestamp at time zone 'Asia/Jakarta';
+  v_start := (p_business_date::timestamp + interval '6 hours') at time zone 'Asia/Jakarta';
+  v_end := ((p_business_date + 1)::timestamp + interval '6 hours') at time zone 'Asia/Jakarta';
   select coalesce(sum(total) filter (where payment_method = 'cash'), 0)::integer,
          coalesce(sum(total) filter (where payment_method = 'qris'), 0)::integer,
          coalesce(sum(total) filter (where payment_method = 'debit'), 0)::integer,
@@ -94,7 +94,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_today date := (now() at time zone 'Asia/Jakarta')::date;
+  v_today date := ((now() at time zone 'Asia/Jakarta') - interval '6 hours')::date;
   v_start timestamptz;
   v_end timestamptz;
   v_expected_cash integer := 0;
@@ -124,8 +124,8 @@ begin
   from public.mahjong_sessions where status = 'active';
   if v_active_sessions > 0 then raise exception 'Selesaikan semua sesi Mahjong sebelum tutup toko'; end if;
 
-  v_start := p_business_date::timestamp at time zone 'Asia/Jakarta';
-  v_end := (p_business_date + 1)::timestamp at time zone 'Asia/Jakarta';
+  v_start := (p_business_date::timestamp + interval '6 hours') at time zone 'Asia/Jakarta';
+  v_end := ((p_business_date + 1)::timestamp + interval '6 hours') at time zone 'Asia/Jakarta';
   select coalesce(sum(total) filter (where payment_method = 'cash'), 0)::integer,
          coalesce(sum(total) filter (where payment_method = 'qris'), 0)::integer,
          coalesce(sum(total) filter (where payment_method = 'debit'), 0)::integer,
@@ -156,7 +156,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_today date := (now() at time zone 'Asia/Jakarta')::date;
+  v_today date := ((now() at time zone 'Asia/Jakarta') - interval '6 hours')::date;
 begin
   if tg_table_name = 'mahjong_sessions' and new.status <> 'active' then return new; end if;
   perform pg_advisory_xact_lock(hashtext('store-day:' || v_today::text));
