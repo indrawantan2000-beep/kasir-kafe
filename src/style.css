@@ -86,4 +86,4 @@
 
 .store-close-button.store-open-button{background:linear-gradient(135deg,#277ac0,#155d9c);box-shadow:0 5px 14px rgba(27,99,158,.2)}.store-close-button.store-open-button:hover{background:linear-gradient(135deg,#328bd0,#1b6daf)}.store-close-button.store-open-button:disabled{background:#9aa3ad;box-shadow:none}
 
-.active-table-row>small{font-size:11px;color:#37516d;font-weight:600;white-space:nowrap}
+.active-table-row>small{font-size:9px;color:#526b5a;font-weight:500;white-space:nowrap;padding:3px 6px;border:1px solid rgba(70,145,91,.28);border-radius:6px;background:rgba(234,247,237,.72)}
