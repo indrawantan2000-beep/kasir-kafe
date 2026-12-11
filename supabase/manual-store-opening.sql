@@ -1,5 +1,5 @@
 -- Manual store opening state. Run after store-closing.sql.
--- Store starts closed so an admin must explicitly open it; preserve checkout for any session already running.
+-- Start closed unless a Mahjong session was already active during setup.
 create table if not exists public.store_status (
   singleton boolean primary key default true check (singleton),
   is_open boolean not null default false,
@@ -26,7 +26,6 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_today date := (now() at time zone 'Asia/Jakarta')::date;
   v_status public.store_status%rowtype;
 begin
   if auth.uid() is null or not exists (
@@ -36,10 +35,6 @@ begin
   end if;
 
   perform pg_advisory_xact_lock(hashtext('store-operational-status'));
-  if exists (select 1 from public.store_closings c where c.business_date = v_today) then
-    raise exception 'Toko sudah ditutup untuk tanggal hari ini';
-  end if;
-
   update public.store_status
   set is_open = true, changed_at = now(), changed_by = auth.uid()
   where singleton = true
@@ -87,9 +82,6 @@ begin
   if not exists (select 1 from public.store_status s where s.singleton = true and s.is_open) then
     raise exception 'Toko belum dibuka';
   end if;
-  if exists (select 1 from public.store_closings where business_date = p_business_date) then
-    raise exception 'Toko sudah ditutup untuk hari ini';
-  end if;
   select count(*)::integer into v_active_sessions
   from public.mahjong_sessions where status = 'active';
   if v_active_sessions > 0 then raise exception 'Selesaikan semua sesi Mahjong sebelum tutup toko'; end if;
@@ -113,7 +105,20 @@ begin
     p_business_date, v_expected_cash, v_expected_qris, v_expected_debit, v_expected_total,
     p_actual_cash, p_actual_qris, p_actual_debit, v_actual_total, v_difference,
     nullif(btrim(p_notes), ''), auth.uid()
-  ) returning * into v_closing;
+  ) on conflict (business_date) do update set
+    expected_cash = excluded.expected_cash,
+    expected_qris = excluded.expected_qris,
+    expected_debit = excluded.expected_debit,
+    expected_total = excluded.expected_total,
+    actual_cash = excluded.actual_cash,
+    actual_qris = excluded.actual_qris,
+    actual_debit = excluded.actual_debit,
+    actual_total = excluded.actual_total,
+    difference = excluded.difference,
+    notes = excluded.notes,
+    closed_by = excluded.closed_by,
+    closed_at = now()
+  returning * into v_closing;
 
   update public.store_status
   set is_open = false, changed_at = now(), changed_by = auth.uid()
