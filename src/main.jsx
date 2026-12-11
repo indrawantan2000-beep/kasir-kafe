@@ -430,7 +430,6 @@ function App() {
   useLayoutEffect(() => {
     const pageColor = darkMode ? '#0b1726' : '#f5f9ff';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pageColor);
-    document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.setAttribute('content', darkMode ? 'black' : 'default');
     document.documentElement.style.backgroundColor = pageColor;
     document.documentElement.style.colorScheme = darkMode ? 'dark' : 'light';
     document.body.style.background = pageColor;
