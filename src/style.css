@@ -308,6 +308,12 @@
 .app.dark-mode .delete-confirm-actions .delete-confirm-yes{border-color:#d6535d;background:linear-gradient(135deg,#d64b54,#b72b38);color:#fff}
 .app.dark-mode .history-transaction:nth-child(even){background:linear-gradient(145deg,rgba(24,49,73,.94),rgba(17,38,59,.96));border-color:rgba(132,184,224,.24)}
 .mobile-menu-wrap,.mobile-bottom-nav{display:none}
+.settings-mobile-account-actions{display:none}
+.settings-account-buttons{display:flex;gap:10px;flex-wrap:wrap}
+.settings-account-buttons button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px}
+.settings-logout-button{border:1px solid rgba(85,139,185,.28);border-radius:8px;background:rgba(255,255,255,.62);color:#315b80;font-weight:700}
+.settings-install-message{margin:12px 0 0!important;color:#346d9f!important;font-size:12px!important;line-height:1.5}
+.mobile-drawer-scrim,.mobile-drawer{display:none}
 @media(max-width:760px){
   .sidebar{display:none!important}
   .main{width:100%;min-height:100vh;margin:0;padding:0 14px calc(88px + env(safe-area-inset-bottom))}
@@ -320,9 +326,20 @@
   .mobile-menu-wrap{position:relative;display:block;z-index:14}
   .mobile-menu-toggle{width:38px;height:38px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;border:1px solid rgba(72,130,183,.2);border-radius:10px;background:rgba(255,255,255,.65);color:#2d6494}
   .mobile-menu-toggle span{width:17px;height:2px;border-radius:2px;background:currentColor}
-  .mobile-menu-popover{position:absolute;top:calc(100% + 9px);right:0;width:190px;padding:7px;border:1px solid rgba(91,144,190,.22);border-radius:12px;background:rgba(250,253,255,.97);box-shadow:0 16px 36px rgba(24,61,94,.2);backdrop-filter:blur(20px);}
-  .mobile-menu-popover button{width:100%;height:42px;display:flex;align-items:center;gap:10px;padding:0 11px;border:0;border-radius:8px;background:transparent;color:#254d70;text-align:left;font-size:12px;font-weight:600}
-  .mobile-menu-popover button:hover{background:rgba(53,132,194,.1)}
+  .mobile-drawer-scrim{display:block;position:fixed;inset:0;z-index:39;width:100%;height:100%;border:0;background:rgba(15,36,58,.38);backdrop-filter:blur(2px)}
+  .mobile-drawer{display:flex;position:fixed;inset:0 0 0 auto;z-index:40;width:min(320px,86vw);height:100vh;height:100dvh;flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));overflow-y:auto;border-left:1px solid rgba(88,145,191,.24);border-radius:18px 0 0 18px;background:rgba(247,251,255,.94);box-shadow:-18px 0 55px rgba(20,51,79,.24);backdrop-filter:blur(24px) saturate(155%);animation:mobile-drawer-enter .18s ease-out}
+  @keyframes mobile-drawer-enter{from{transform:translateX(24px);opacity:.7}to{transform:translateX(0);opacity:1}}
+  .mobile-drawer-heading{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 20px;border-bottom:1px solid rgba(92,143,184,.18)}
+  .mobile-drawer-heading h2{margin:5px 0 0;font:700 20px Manrope,sans-serif;color:#203e5b}
+  .mobile-drawer-heading>button{width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(86,137,177,.2);border-radius:10px;background:rgba(255,255,255,.65);color:#345e81}
+  .mobile-drawer nav{display:grid;gap:8px;padding-top:16px}
+  .mobile-drawer nav button{width:100%;min-height:52px;display:flex;align-items:center;gap:12px;padding:0 13px;border:1px solid rgba(88,145,191,.18);border-radius:12px;background:rgba(255,255,255,.62);color:#2c5274;text-align:left;font-size:14px;font-weight:700}
+  .mobile-drawer nav button>span{flex:1}
+  .mobile-drawer nav button.selected,.mobile-drawer nav button:active{border-color:rgba(47,126,190,.34);background:rgba(61,143,207,.12);color:#1765a6}
+  .mobile-drawer-empty{display:grid;justify-items:center;gap:9px;margin:auto 4px;padding:22px 16px;border:1px solid rgba(88,145,191,.17);border-radius:14px;background:rgba(255,255,255,.48);color:#66809a;text-align:center}
+  .mobile-drawer-empty b{color:#365976;font-size:13px}
+  .mobile-drawer-empty span{max-width:220px;font-size:11px;line-height:1.5}
+  .mobile-drawer-footer{margin-top:auto;padding-top:18px;color:#8ba0b4;text-align:center;font-size:10px}
   .mobile-bottom-nav{position:fixed;inset:auto 0 0;z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));border-top:1px solid rgba(85,139,185,.22);background:rgba(248,252,255,.9);box-shadow:0 -8px 24px rgba(33,72,107,.1);backdrop-filter:blur(20px) saturate(155%)}
   .mobile-bottom-nav-employee{grid-template-columns:repeat(3,minmax(0,1fr))}
   .mobile-bottom-nav button{min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:10px;background:transparent;color:#65819a;font-size:9px;font-weight:600}
@@ -335,14 +352,24 @@
   .dashboard-grid{gap:10px}
   .dash-card{min-width:0}
   .work{padding-top:12px}
-  .mobile-menu-popover{max-height:calc(100vh - 90px);overflow:auto}
   .app.dark-mode .topbar{background:rgba(12,30,48,.9);border-color:rgba(136,181,216,.19)}
   .app.dark-mode .mobile-menu-toggle{border-color:rgba(145,193,228,.28);background:rgba(55,104,145,.24);color:#e5f3ff}
-  .app.dark-mode .mobile-menu-popover{border-color:rgba(145,193,228,.25);background:rgba(18,39,60,.97);box-shadow:0 16px 36px rgba(0,0,0,.4)}
-  .app.dark-mode .mobile-menu-popover button{color:#e0efff}
-  .app.dark-mode .mobile-menu-popover button:hover{background:rgba(84,153,207,.18)}
+  .app.dark-mode .mobile-drawer-scrim{background:rgba(0,8,17,.63)}
+  .app.dark-mode .mobile-drawer{border-color:rgba(130,185,228,.25);background:rgba(12,30,49,.96);box-shadow:-18px 0 55px rgba(0,0,0,.48)}
+  .app.dark-mode .mobile-drawer-heading{border-color:rgba(140,184,218,.17)}
+  .app.dark-mode .mobile-drawer-heading h2,.app.dark-mode .mobile-drawer-empty b{color:#e5f2ff}
+  .app.dark-mode .mobile-drawer-heading>button,.app.dark-mode .mobile-drawer nav button{border-color:rgba(135,183,221,.22);background:rgba(44,78,108,.4);color:#d8ebfc}
+  .app.dark-mode .mobile-drawer nav button.selected,.app.dark-mode .mobile-drawer nav button:active{border-color:rgba(108,176,225,.45);background:rgba(54,129,188,.28);color:#eef8ff}
+  .app.dark-mode .mobile-drawer-empty{border-color:rgba(135,183,221,.2);background:rgba(42,75,104,.28);color:#a9c2d8}
+  .app.dark-mode .mobile-drawer-footer{color:#8ea9c1}
   .app.dark-mode .mobile-bottom-nav{border-color:rgba(136,181,216,.2);background:rgba(10,25,41,.92);box-shadow:0 -8px 24px rgba(0,0,0,.28)}
   .app.dark-mode .mobile-bottom-nav button{color:#afc5d9}
   .app.dark-mode .mobile-bottom-nav button.active{background:rgba(76,151,211,.22);color:#e5f4ff}
+  .settings-mobile-account-actions{display:block}
+  .settings-mobile-account-actions .settings-card-heading{margin-bottom:14px}
+  .settings-account-buttons{display:grid;grid-template-columns:1fr 1fr}
+  .settings-account-buttons .pay-button,.settings-logout-button{min-height:44px;font-size:12px}
+  .app.dark-mode .settings-logout-button{border-color:rgba(143,181,214,.28);background:rgba(55,97,134,.28);color:#dfedfa}
+  .app.dark-mode .settings-install-message{color:#a9d3f5!important}
   .overlay{z-index:30}
 }
