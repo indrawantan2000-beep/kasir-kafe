@@ -89,3 +89,5 @@
 .active-table-row>small{font-size:9px;color:#526b5a;font-weight:500;white-space:nowrap;padding:3px 6px;border:1px solid rgba(70,145,91,.28);border-radius:6px;background:rgba(234,247,237,.72)}
 
 .table-card .table-duration{font-size:9px;color:#526b5a;font-weight:500;line-height:1.2}
+
+.peak-hours-list{display:grid;gap:12px;padding:16px 14px}.peak-hour-row{display:grid;grid-template-columns:18px 88px minmax(40px,1fr) 72px;align-items:center;gap:8px}.peak-hour-row>span,.peak-hour-row>small{font-size:9px;color:#7188a0}.peak-hour-row>b{font-size:9px;color:#284865;white-space:nowrap}.peak-hour-row .bar-track{height:7px}.peak-hour-row .bar-track>i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#3c8fd0,#216caf)}.peak-hour-row>small{text-align:right;white-space:nowrap}
