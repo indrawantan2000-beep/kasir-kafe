@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
 import logoUrl from './assets/fourfun-logo.png';
@@ -427,12 +427,13 @@ function App() {
 
   useEffect(() => { window.localStorage.setItem('fourfun-theme', darkMode ? 'dark' : 'light'); }, [darkMode]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const pageColor = darkMode ? '#0b1726' : '#f5f9ff';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pageColor);
+    document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.setAttribute('content', darkMode ? 'black' : 'default');
     document.documentElement.style.backgroundColor = pageColor;
     document.documentElement.style.colorScheme = darkMode ? 'dark' : 'light';
-    document.body.style.background = darkMode ? pageColor : '';
+    document.body.style.background = pageColor;
   }, [darkMode]);
 
   useEffect(() => {
@@ -814,7 +815,19 @@ function App() {
     setFinishingMahjong(true);
     try {
       const paymentMethod = method === 'Tunai' ? 'cash' : method === 'QRIS' ? 'qris' : 'debit';
-      const { data: bill, error } = await supabase.rpc('finish_mahjong_session', { p_session_id: rental.id, p_payment_method: paymentMethod, p_food_items: null });
+      const productIds = [...new Set(mahjongCart.map(item => item.id).filter(Boolean))];
+      let existingProductIds = new Set();
+      if (productIds.length) {
+        const { data: existingProducts, error: lookupError } = await supabase.from('products').select('id').in('id', productIds);
+        if (!lookupError) existingProductIds = new Set((existingProducts || []).map(item => item.id));
+      }
+      const foodItemsSnapshot = mahjongCart.map(item => ({
+        product_id: existingProductIds.has(item.id) ? item.id : null,
+        product_name: item.name,
+        unit_price: item.price,
+        quantity: item.qty
+      }));
+      const { data: bill, error } = await supabase.rpc('finish_mahjong_session', { p_session_id: rental.id, p_payment_method: paymentMethod, p_food_items: foodItemsSnapshot });
       if (error) { setMessage(`Tagihan belum tersimpan: ${error.message}`); return; }
       const endedAt = new Date().toISOString();
       const rentalAmount = Number(bill.rental_amount || 0);
