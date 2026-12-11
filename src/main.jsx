@@ -385,7 +385,11 @@ function App() {
   const [cart, setCart] = useState([]);
   const [type, setType] = useState('Dine in');
   const [table, setTable] = useState('');
-  const [screen, setScreen] = useState('dashboard');
+  const [screen, setScreen] = useState(() => {
+    if (typeof window === 'undefined') return 'dashboard';
+    const saved = window.localStorage.getItem('fourfun-last-screen');
+    return ['dashboard', 'mahjong', 'history', 'inventory', 'products', 'settings'].includes(saved) ? saved : 'dashboard';
+  });
   const [pay, setPay] = useState(false);
   const [paid, setPaid] = useState(false);
   const [method, setMethod] = useState('Tunai');
@@ -393,6 +397,22 @@ function App() {
   const [message, setMessage] = useState('');
   const isAdmin = profile?.role === 'owner' || profile?.role === 'manager';
   const canOpenSettings = isAdmin || bootstrapEligible;
+
+  useEffect(() => {
+    if (!session || !profile || loading) return;
+    const allowedScreens = isAdmin
+      ? ['dashboard', 'mahjong', 'history', 'inventory', 'products', 'settings']
+      : ['dashboard', 'mahjong', 'settings'];
+    const savedScreen = window.localStorage.getItem('fourfun-last-screen');
+    const safeScreen = ['mahjong-table', 'order', 'resto-tables'].includes(savedScreen) ? 'mahjong' : savedScreen;
+    if (allowedScreens.includes(safeScreen)) setScreen(safeScreen);
+  }, [session, profile, loading, isAdmin]);
+
+  useEffect(() => {
+    if (!session || !profile) return;
+    const persistedScreen = ['mahjong-table', 'order', 'resto-tables'].includes(screen) ? 'mahjong' : screen;
+    window.localStorage.setItem('fourfun-last-screen', persistedScreen);
+  }, [screen, session, profile]);
 
   useEffect(() => {
     const captureInstallPrompt = event => { event.preventDefault(); setInstallPrompt(event); };
@@ -586,10 +606,10 @@ function App() {
   }, [session,loading,isAdmin,dashboardPeriod,customStart,customEnd,screen]);
 
   useEffect(() => {
-    if (!session || loading || isAdmin) return;
+    if (!session || !profile || loading || isAdmin) return;
     const allowedScreens = ['dashboard','mahjong','mahjong-table','order','settings'];
     if (!allowedScreens.includes(screen)) setScreen('mahjong');
-  }, [session, loading, isAdmin, bootstrapEligible, screen]);
+  }, [session, profile, loading, isAdmin, bootstrapEligible, screen]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
