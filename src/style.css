@@ -371,9 +371,9 @@
   .settings-account-buttons .pay-button,.settings-logout-button{min-height:44px;font-size:12px}
   .app.dark-mode .settings-logout-button{border-color:rgba(143,181,214,.28);background:rgba(55,97,134,.28);color:#dfedfa}
   .app.dark-mode .settings-install-message{color:#a9d3f5!important}
-  .app.dark-mode .dash-card,.app.dark-mode .table-card,.app.dark-mode .order-panel,.app.dark-mode .product,.app.dark-mode .product-admin-card,.app.dark-mode .today-card,.app.dark-mode .rate-cards>div,.app.dark-mode .running-session,.app.dark-mode .history-summary article,.app.dark-mode .history-table-card,.app.dark-mode .inventory-row,.app.dark-mode .inventory-count,.app.dark-mode .settings-card{backdrop-filter:blur(8px) saturate(125%)}
-  .app.dark-mode .topbar,.app.dark-mode .mobile-bottom-nav{backdrop-filter:blur(10px) saturate(130%)}
-  .app.dark-mode .mobile-drawer{backdrop-filter:blur(12px) saturate(135%)}
-  .settings-card{backdrop-filter:blur(8px)}
+  .app.dark-mode .dash-card,.app.dark-mode .table-card,.app.dark-mode .order-panel,.app.dark-mode .product,.app.dark-mode .product-admin-card,.app.dark-mode .today-card,.app.dark-mode .rate-cards>div,.app.dark-mode .running-session,.app.dark-mode .history-summary article,.app.dark-mode .history-table-card,.app.dark-mode .inventory-row,.app.dark-mode .inventory-count,.app.dark-mode .settings-card{backdrop-filter:blur(18px) saturate(150%)}
+  .app.dark-mode .topbar,.app.dark-mode .mobile-bottom-nav{backdrop-filter:blur(16px) saturate(150%)}
+  .app.dark-mode .mobile-drawer{backdrop-filter:blur(18px) saturate(150%)}
+  .settings-card{backdrop-filter:blur(14px)}
   .overlay{z-index:30}
 }
