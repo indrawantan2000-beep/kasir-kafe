@@ -95,3 +95,5 @@
 .dashboard-grid>.recent-card,.dashboard-grid>.active-card{grid-column:span 1}
 
 .dash-card{height:218px;min-height:218px;display:flex;flex-direction:column}.dash-card>header{flex:0 0 43px}.dash-card>.top-menu-list,.dash-card>.peak-hours-list,.dash-card>.recent-list,.dash-card>.active-table-list,.dash-card>.payment-chart{flex:1;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.dash-card>.peak-hours-list,.dash-card>.top-menu-list{align-content:start}
+
+.peak-hours-list{gap:0;padding:7px 14px}.peak-hour-group{display:grid;gap:6px;padding:7px 0}.peak-hour-group+.peak-hour-group{border-top:1px solid #e8edf2}.peak-hour-group>b{font-size:9px;color:#38516a}.peak-hour-empty{font-size:9px;color:#8493a2}.peak-hour-row{grid-template-columns:18px 82px minmax(30px,1fr) 62px;gap:6px}.peak-hour-row>b{font-size:9px}.peak-hour-row>small{font-size:8px}
