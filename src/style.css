@@ -283,3 +283,4 @@
 .app.dark-mode .history-transaction>footer b{color:#e1efff}
 .app.dark-mode .history-transaction>footer .history-transaction-total{border-color:rgba(147,194,229,.24)}
 .app.dark-mode .history-transaction>footer .history-transaction-total b{color:#8dccff}
+.app.dark-mode .history-sales-section{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none}
