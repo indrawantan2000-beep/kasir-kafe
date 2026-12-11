@@ -394,6 +394,14 @@ function App() {
   useEffect(() => { window.localStorage.setItem('fourfun-theme', darkMode ? 'dark' : 'light'); }, [darkMode]);
 
   useEffect(() => {
+    const pageColor = darkMode ? '#0b1726' : '#f5f9ff';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pageColor);
+    document.documentElement.style.backgroundColor = pageColor;
+    document.documentElement.style.colorScheme = darkMode ? 'dark' : 'light';
+    document.body.style.background = darkMode ? pageColor : '';
+  }, [darkMode]);
+
+  useEffect(() => {
     if (!supabase) { setAuthReady(true); return; }
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setAuthReady(true); });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
