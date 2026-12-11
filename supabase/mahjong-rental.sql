@@ -1,4 +1,4 @@
-﻿-- Mahjong table rental, independent from restaurant dine-in tables.
+-- Mahjong table rental, independent from restaurant dine-in tables.
 create table if not exists public.mahjong_tables (
   id uuid primary key default gen_random_uuid(),
   table_number integer not null unique check (table_number > 0),
@@ -136,7 +136,7 @@ begin
   from (
     select jsonb_build_object(
       'product_id', null, 'product_name', 'Sewa Mahjong Meja ' || lpad(v_table_number::text, 2, '0'),
-      'unit_price', v_rental_amount, 'quantity', 1, 'subtotal', v_rental_amount
+      'unit_price', round(v_rental_amount::numeric / v_billed_hours)::integer, 'quantity', v_billed_hours, 'subtotal', v_rental_amount
     ) as item
     union all
     select jsonb_build_object(
@@ -153,7 +153,7 @@ begin
   returning id, order_number into v_order_id, v_order_number;
 
   insert into public.order_items(order_id, product_id, product_name, unit_price, quantity, subtotal)
-  values (v_order_id, null, 'Sewa Mahjong Meja ' || lpad(v_table_number::text, 2, '0'), v_rental_amount, 1, v_rental_amount);
+  values (v_order_id, null, 'Sewa Mahjong Meja ' || lpad(v_table_number::text, 2, '0'), round(v_rental_amount::numeric / v_billed_hours)::integer, v_billed_hours, v_rental_amount);
 
   insert into public.order_items(order_id, product_id, product_name, unit_price, quantity, subtotal)
   select v_order_id, nullif(food->>'product_id', '')::uuid, food->>'product_name',
@@ -167,7 +167,7 @@ begin
 
   return jsonb_build_object(
     'order_id', v_order_id, 'order_number', v_order_number, 'total', v_total,
-    'rental_amount', v_rental_amount, 'food_subtotal', v_food_subtotal, 'food_tax', v_food_tax
+    'rental_amount', v_rental_amount, 'billed_hours', v_billed_hours, 'food_subtotal', v_food_subtotal, 'food_tax', v_food_tax
   );
 end;
 $$;
