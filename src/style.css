@@ -207,3 +207,30 @@
 .app.dark-mode .search input,.app.dark-mode input,.app.dark-mode textarea,.app.dark-mode select{color:#f0f7ff;caret-color:#8ac9ff}
 .app.dark-mode input::placeholder,.app.dark-mode textarea::placeholder{color:#9bb2c8}
 .app.dark-mode .dash-card .recent-list::-webkit-scrollbar-thumb,.app.dark-mode .dash-card .top-menu-list::-webkit-scrollbar-thumb,.app.dark-mode .dash-card .peak-hours-list::-webkit-scrollbar-thumb,.app.dark-mode .dash-card .active-table-list::-webkit-scrollbar-thumb,.app.dark-mode .dash-card .payment-chart::-webkit-scrollbar-thumb{background:rgba(136,185,225,.72)}
+
+/* Dark mode: brighter blue glass for sidebar and reports */
+.app.dark-mode .sidebar{background:linear-gradient(165deg,rgba(30,105,179,.98),rgba(18,77,143,.98));border-color:rgba(194,224,250,.2);box-shadow:8px 0 30px rgba(0,0,0,.2)}
+.app.dark-mode .brand-logo{filter:brightness(1.28) saturate(1.08) drop-shadow(0 2px 8px rgba(134,199,255,.38))}
+.app.dark-mode .history-month-toolbar{background:linear-gradient(135deg,rgba(44,100,153,.88),rgba(28,75,122,.88));border-color:rgba(151,202,244,.36);box-shadow:0 8px 24px rgba(0,0,0,.16),inset 0 1px rgba(235,247,255,.12)}
+.app.dark-mode .history-month-toolbar h2{color:#f2f8ff}
+.app.dark-mode .history-month-toolbar button{background:rgba(183,219,247,.16);border-color:rgba(187,220,246,.32);color:#eff8ff}
+.app.dark-mode .history-month-toolbar button:disabled{background:rgba(183,219,247,.08);color:#a8c6df;opacity:.58}
+.app.dark-mode .history-reconciliation,.app.dark-mode .history-sales-section,.app.dark-mode .history-transactions{background:linear-gradient(145deg,rgba(37,77,112,.82),rgba(25,57,88,.82));border-color:rgba(132,184,224,.3);box-shadow:0 12px 32px rgba(0,0,0,.2),inset 0 1px rgba(229,244,255,.08);backdrop-filter:blur(20px) saturate(150%)}
+.app.dark-mode .history-reconciliation.shortage{border-top-color:#ef6672}
+.app.dark-mode .history-recon-heading h2,.app.dark-mode .history-section-heading h2{color:#f0f7ff}
+.app.dark-mode .history-reconciliation .eyebrow,.app.dark-mode .history-section-heading .eyebrow{color:#a9d0f3}
+.app.dark-mode .history-recon-total article,.app.dark-mode .history-method-grid article,.app.dark-mode .history-sales-summary article{background:linear-gradient(145deg,rgba(113,166,207,.22),rgba(75,133,179,.2));border:1px solid rgba(171,211,241,.25);box-shadow:inset 0 1px rgba(238,248,255,.09)}
+.app.dark-mode .history-recon-total article span,.app.dark-mode .history-sales-summary article span,.app.dark-mode .history-method-grid article>div span{color:#c2d9ed}
+.app.dark-mode .history-recon-total article b,.app.dark-mode .history-sales-summary article b,.app.dark-mode .history-method-grid article>b,.app.dark-mode .history-method-grid article>div strong{color:#f2f8ff}
+.app.dark-mode .history-recon-total article:last-child b,.app.dark-mode .history-method-diff strong{color:#ff9ca4}
+.app.dark-mode .history-recon-status.shortage{background:rgba(175,57,68,.34);border:1px solid rgba(255,150,158,.35);color:#ffd9dc}
+.app.dark-mode .history-recon-status.surplus{background:rgba(165,119,36,.3);border:1px solid rgba(241,197,107,.35);color:#ffebbc}
+.app.dark-mode .history-recon-status.balanced{background:rgba(49,143,94,.28);border:1px solid rgba(130,220,170,.32);color:#d4ffe5}
+.app.dark-mode .history-method-grid .history-method-diff{border-color:rgba(171,211,241,.22)}
+.app.dark-mode .history-day-revenue{color:#f0f7ff}
+.app.dark-mode .history-day-difference{color:#c8e3fb}
+.app.dark-mode .history-day-difference.negative{color:#ff9ca4}
+.app.dark-mode .history-day-status.closed{background:rgba(47,145,94,.3);color:#d7ffe5}
+.app.dark-mode .history-day-row.is-closed{background:linear-gradient(135deg,rgba(38,83,124,.75),rgba(27,62,96,.76));border-color:rgba(130,184,226,.28)}
+.app.dark-mode .history-data-warning{background:rgba(117,84,31,.35);border-color:rgba(233,187,95,.34);color:#ffe2a4}
+.app.dark-mode .history-back-button{background:rgba(87,151,202,.23);border-color:rgba(154,202,238,.3);color:#e7f4ff}
