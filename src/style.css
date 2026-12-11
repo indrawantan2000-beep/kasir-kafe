@@ -176,3 +176,34 @@
 .app.dark-mode .profile,.app.dark-mode .order-detail-grand{color:#dceafa}
 
 .dash-card>.top-menu-list,.dash-card>.peak-hours-list,.dash-card>.recent-list,.dash-card>.active-table-list,.dash-card>.payment-chart{flex:1 1 0%;height:0;min-height:0;max-height:none;overflow-x:hidden;overflow-y:auto!important;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;touch-action:pan-y}.dash-card>.recent-list{display:block}.dash-card>.top-menu-list,.dash-card>.peak-hours-list{align-content:start}.dash-card>.active-table-list{display:block}.dash-card>.payment-chart{display:grid;align-content:start}.dash-card .recent-list::-webkit-scrollbar,.dash-card .top-menu-list::-webkit-scrollbar,.dash-card .peak-hours-list::-webkit-scrollbar,.dash-card .active-table-list::-webkit-scrollbar,.dash-card .payment-chart::-webkit-scrollbar{width:8px}.dash-card .recent-list::-webkit-scrollbar-thumb,.dash-card .top-menu-list::-webkit-scrollbar-thumb,.dash-card .peak-hours-list::-webkit-scrollbar-thumb,.dash-card .active-table-list::-webkit-scrollbar-thumb,.dash-card .payment-chart::-webkit-scrollbar-thumb{background:rgba(116,143,168,.5);border-radius:8px}.app.dark-mode .dash-card .recent-list::-webkit-scrollbar-thumb,.app.dark-mode .dash-card .top-menu-list::-webkit-scrollbar-thumb,.app.dark-mode .dash-card .peak-hours-list::-webkit-scrollbar-thumb,.app.dark-mode .dash-card .active-table-list::-webkit-scrollbar-thumb,.app.dark-mode .dash-card .payment-chart::-webkit-scrollbar-thumb{background:rgba(150,184,215,.55)}
+
+/* Dark blue glass contrast refinements */
+.app.dark-mode{background:radial-gradient(ellipse at 76% -8%,rgba(27,100,166,.38),transparent 42%),linear-gradient(138deg,#0b1726,#10243a 56%,#0b1a2c)}
+.app.dark-mode .dash-card,.app.dark-mode .table-card,.app.dark-mode .order-panel,.app.dark-mode .product,.app.dark-mode .product-admin-card,.app.dark-mode .today-card,.app.dark-mode .rate-cards>div,.app.dark-mode .running-session,.app.dark-mode .history-summary article,.app.dark-mode .history-table-card,.app.dark-mode .inventory-row,.app.dark-mode .inventory-count{background:linear-gradient(145deg,rgba(25,48,71,.86),rgba(17,37,58,.84));border-color:rgba(116,171,215,.27);box-shadow:0 12px 32px rgba(0,0,0,.22),inset 0 1px rgba(224,242,255,.065);backdrop-filter:blur(20px) saturate(155%)}
+.app.dark-mode .dash-card>header{border-color:rgba(132,180,218,.2)}
+.app.dark-mode .dash-card>header>b,.app.dark-mode .order-title h2,.app.dark-mode .section-head h2,.app.dark-mode .history-table-title h2{color:#f1f7ff}
+.app.dark-mode .dash-card>header>small,.app.dark-mode .history-table-title>span{color:#b4c9de}
+.app.dark-mode .split-total{color:#edf6ff}
+.app.dark-mode .split-bars>div>span,.app.dark-mode .payment-row>div:first-child span{color:#b3c8dc}
+.app.dark-mode .split-bars>div>b,.app.dark-mode .payment-row>div:first-child b,.app.dark-mode .top-menu-row>small,.app.dark-mode .recent-row>strong,.app.dark-mode .active-table-row>strong{color:#e4f1ff}
+.app.dark-mode .bar-track{background:rgba(130,174,210,.2)}
+.app.dark-mode .top-menu-row>span,.app.dark-mode .recent-row>span,.app.dark-mode .recent-row>small,.app.dark-mode .active-table-row>small,.app.dark-mode .chart-empty,.app.dark-mode .dash-card>footer{color:#b0c4d8}
+.app.dark-mode .recent-row:hover{background:rgba(76,145,204,.18)}
+.app.dark-mode .peak-hour-group+.peak-hour-group,.app.dark-mode .active-table-row,.app.dark-mode .recent-row{border-color:rgba(132,180,218,.18)}
+.app.dark-mode .peak-hour-group>b,.app.dark-mode .peak-hour-row>b,.app.dark-mode .top-menu-row>b,.app.dark-mode .active-table-row>b{color:#e5f2ff}
+.app.dark-mode .peak-hour-row>span,.app.dark-mode .peak-hour-row>small,.app.dark-mode .peak-hour-empty{color:#b0c5d9}
+.app.dark-mode .today-card small,.app.dark-mode .product-info>div>span,.app.dark-mode .product-price small,.app.dark-mode .product-admin-info>span,.app.dark-mode .inventory-product-name small{color:#b0c5d9}
+.app.dark-mode .product-price>b,.app.dark-mode .product-admin-info p,.app.dark-mode .rate-cards b,.app.dark-mode .history-summary article b,.app.dark-mode .running-session>div>strong{color:#e0efff}
+.app.dark-mode .history-day-status,.app.dark-mode .history-day-name,.app.dark-mode .history-day-number,.app.dark-mode .history-transaction-items,.app.dark-mode .history-transaction footer,.app.dark-mode .order-detail-items>div span,.app.dark-mode .order-detail-totals>div span{color:#b3c8dc}
+.app.dark-mode .history-table th{background:rgba(50,88,122,.82);color:#e1efff}
+.app.dark-mode .history-table td{background:rgba(19,40,61,.72);color:#d6e7f7}
+.app.dark-mode .history-transaction header,.app.dark-mode .history-transaction:nth-child(even){background:rgba(54,101,143,.2)}
+.app.dark-mode .greeting p,.app.dark-mode .section-head p,.app.dark-mode .products-header p,.app.dark-mode .dashboard-title p,.app.dark-mode .history-heading p,.app.dark-mode .inventory-heading p,.app.dark-mode .session-heading p,.app.dark-mode .breadcrumbs,.app.dark-mode .date{color:#b1c7dc}
+.app.dark-mode .eyebrow,.app.dark-mode .side-label{color:#9fbedb}
+.app.dark-mode .nav-item,.app.dark-mode .categories button{color:#c4d7e9}
+.app.dark-mode .plan p,.app.dark-mode .plan small,.app.dark-mode .profile small{color:#aec3d8}
+.app.dark-mode .order-meta small,.app.dark-mode .cart-head span,.app.dark-mode .bill>div span,.app.dark-mode .secure,.app.dark-mode .history-table-title p{color:#aec3d8}
+.app.dark-mode .table-card>small,.app.dark-mode .table-open,.app.dark-mode .table-card.vip-table .table-open{color:#b8d8f3}
+.app.dark-mode .search input,.app.dark-mode input,.app.dark-mode textarea,.app.dark-mode select{color:#f0f7ff;caret-color:#8ac9ff}
+.app.dark-mode input::placeholder,.app.dark-mode textarea::placeholder{color:#9bb2c8}
+.app.dark-mode .dash-card .recent-list::-webkit-scrollbar-thumb,.app.dark-mode .dash-card .top-menu-list::-webkit-scrollbar-thumb,.app.dark-mode .dash-card .peak-hours-list::-webkit-scrollbar-thumb,.app.dark-mode .dash-card .active-table-list::-webkit-scrollbar-thumb,.app.dark-mode .dash-card .payment-chart::-webkit-scrollbar-thumb{background:rgba(136,185,225,.72)}
