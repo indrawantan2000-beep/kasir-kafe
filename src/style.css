@@ -234,3 +234,21 @@
 .app.dark-mode .history-day-row.is-closed{background:linear-gradient(135deg,rgba(38,83,124,.75),rgba(27,62,96,.76));border-color:rgba(130,184,226,.28)}
 .app.dark-mode .history-data-warning{background:rgba(117,84,31,.35);border-color:rgba(233,187,95,.34);color:#ffe2a4}
 .app.dark-mode .history-back-button{background:rgba(87,151,202,.23);border-color:rgba(154,202,238,.3);color:#e7f4ff}
+
+/* Dark glass payment dialog controls */
+.app.dark-mode .pay-method>span{color:#c4d8eb}
+.app.dark-mode .pay-method button{background:rgba(78,137,185,.18);border-color:rgba(150,198,234,.28);color:#e5f2ff}
+.app.dark-mode .pay-method button:hover{background:rgba(84,155,211,.28);border-color:rgba(163,211,246,.48)}
+.app.dark-mode .pay-method button.method-active{background:linear-gradient(135deg,#2f83c4,#185b96);border-color:#83c8fa;color:#fff;box-shadow:inset 0 1px rgba(240,249,255,.2),0 4px 14px rgba(0,0,0,.16)}
+.app.dark-mode .modal-icon{background:linear-gradient(145deg,rgba(86,157,210,.35),rgba(47,106,160,.4));border:1px solid rgba(164,214,248,.32);color:#d4edff}
+.app.dark-mode .closing-actions>button:first-child,.app.dark-mode .product-modal-actions>button{background:rgba(70,125,170,.2);border-color:rgba(145,190,222,.28);color:#e2f0ff}
+.app.dark-mode .product-modal-actions{background:rgba(17,30,45,.96)}
+
+/* Remaining white controls in dark mode */
+.app.dark-mode .qty button,.app.dark-mode .mahjong-cart button,.app.dark-mode .stock-controls button,.app.dark-mode .stock-controls input,.app.dark-mode .product-admin-actions button,.app.dark-mode .product-photo-preview button{background:rgba(66,123,168,.2);border-color:rgba(151,196,228,.28);color:#e2f1ff}
+.app.dark-mode .qty button:hover,.app.dark-mode .mahjong-cart button:hover,.app.dark-mode .stock-controls button:hover,.app.dark-mode .product-admin-actions button:hover,.app.dark-mode .product-photo-preview button:hover{background:rgba(83,157,211,.3);border-color:rgba(168,214,247,.45)}
+.app.dark-mode .history-date{background:rgba(48,96,139,.35);border-color:rgba(142,193,231,.28);color:#d8ecff}
+.app.dark-mode .history-date input{background:transparent;color:#eff7ff}
+.app.dark-mode .rate-save-button{background:rgba(62,125,174,.23);border-color:rgba(145,197,236,.3);color:#e5f3ff}
+.app.dark-mode .stock-empty{background:rgba(169,55,64,.26);color:#ffc2c6!important}
+.app.dark-mode .stock-out .add{background:rgba(117,47,56,.62);color:#ffd7da}
