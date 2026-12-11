@@ -163,7 +163,7 @@
 .app.dark-mode .closing-method{border-color:rgba(143,181,214,.18)}
 .app.dark-mode .closing-method input,.app.dark-mode .closing-notes textarea,.app.dark-mode .product-modal input,.app.dark-mode .product-modal textarea,.app.dark-mode .product-modal select{background:rgba(9,20,33,.75);border-color:rgba(143,181,214,.24);color:#e4eef9}
 .app.dark-mode .app-message{background:rgba(34,64,91,.72);border-color:rgba(110,171,219,.24);color:#c9e5fb}
-.app.dark-mode .stock-state,.app.dark-mode .stock-state.stock-low{color:#f0c36c}
+.app.dark-mode .stock-state{color:#78d6a0}.app.dark-mode .stock-state.stock-low{color:#ffc266}
 .app.dark-mode .store-closed-banner{background:rgba(91,64,26,.28);border-color:rgba(214,165,72,.32);color:#f1d18d}
 .app.dark-mode .dashboard-range,.app.dark-mode .dashboard-custom-range{background:rgba(20,35,53,.72);border-color:rgba(143,181,214,.18);color:#dceafa}
 .app.dark-mode .dashboard-range-presets button,.app.dark-mode .dashboard-today-only{color:#b3c6d8}
