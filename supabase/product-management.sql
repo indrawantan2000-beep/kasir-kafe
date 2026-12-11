@@ -1,5 +1,5 @@
 -- Product catalog management and public menu image storage.
--- Existing orders and products are kept; deleting a product in the UI marks it inactive.
+-- Product deactivation keeps its catalog row and history; permanent deletion is in product-delete.sql.
 
 grant insert, update on public.products to authenticated;
 

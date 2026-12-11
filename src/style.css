@@ -289,3 +289,5 @@
 .app.dark-mode .rate-input{min-height:36px;margin-top:7px;padding:0 10px;border:1px solid rgba(132,184,224,.24);border-radius:7px;background:rgba(8,27,46,.58);color:#90ccff}
 .app.dark-mode .rate-input input,.app.dark-mode .rate-input input:focus{background:transparent!important;border:0;box-shadow:none;color:#f0f7ff;font:700 15px Manrope}
 .app.dark-mode .rate-input input:focus-visible{outline:2px solid rgba(120,190,239,.7);outline-offset:2px}
+.product-admin-actions{flex-wrap:wrap;gap:6px}
+.product-admin-actions button{white-space:nowrap}
