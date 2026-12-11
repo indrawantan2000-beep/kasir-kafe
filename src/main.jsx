@@ -530,7 +530,7 @@ function App() {
   }, [session]);
 
   useEffect(() => {
-    if (!session || !supabase || loading) return;
+    if (!session || !supabase || loading || screen !== 'dashboard') return;
     const selectedPeriod = isAdmin ? dashboardPeriod : 'today';
     const range = getDashboardDateRange(selectedPeriod, customStart, customEnd);
     if (!range) return;
@@ -836,7 +836,7 @@ function App() {
       const billedHours = calculateMahjongBilledHours(rental.started_at, endedAt);
       const recentOrder = savedOrder || { id: bill.order_id, order_number: bill.order_number, order_type: 'dine_in', table_number: selectedMahjongTable.table_number, status: 'paid', payment_method: paymentMethod, subtotal: rentalAmount + foodSubtotal, tax: Number(bill.food_tax || 0), total: billTotal, items: [{ product_name: `Sewa Mahjong ${tableDisplayName(selectedMahjongTable.table_number)}`, quantity: billedHours, unit_price: Math.round(rentalAmount / billedHours), subtotal: rentalAmount }, ...mahjongCart.map(item => ({ product_name: item.name, quantity: item.qty, unit_price: item.price, subtotal: item.price * item.qty }))], created_at: endedAt, paid_at: endedAt };
     setMahjongSessions(current => current.filter(item => item.id !== rental.id));
-    setStats(current => ({ ...current, todayRevenue: current.todayRevenue + billTotal, mahjongRevenue: current.mahjongRevenue + rentalAmount, restoRevenue: current.restoRevenue + foodSubtotal + Number(bill.food_tax || 0), activeTables: current.activeTables.filter(item => item.id !== rental.id), occupancy: mahjongTables.length ? Math.round(((current.activeTables.length - 1) / mahjongTables.length) * 100) : 0, recentOrders: [recentOrder, ...current.recentOrders] }));
+    setStats(current => ({ ...current, todayRevenue: current.todayRevenue + billTotal, totalTransactions: current.totalTransactions + 1, mahjongRevenue: current.mahjongRevenue + rentalAmount, restoRevenue: current.restoRevenue + foodSubtotal + Number(bill.food_tax || 0), activeTables: current.activeTables.filter(item => item.id !== rental.id), occupancy: mahjongTables.length ? Math.round(((current.activeTables.length - 1) / mahjongTables.length) * 100) : 0, recentOrders: [recentOrder, ...current.recentOrders] }));
     setMahjongCart([]);
     setMahjongPay(false);
     setScreen('mahjong');
@@ -863,7 +863,7 @@ function App() {
     setStats(current => {
       const menuTotals = new Map(current.topMenus.map(item => [item.name, item.quantity]));
       orderItems.forEach(item => menuTotals.set(item.product_name, (menuTotals.get(item.product_name) || 0) + item.quantity));
-      return { ...current, todayRevenue: current.todayRevenue + total, restoRevenue: current.restoRevenue + total, cash: current.cash + (paymentMethod === 'cash' ? total : 0), qris: current.qris + (paymentMethod === 'qris' ? total : 0), card: current.card + (paymentMethod === 'debit' ? total : 0), topMenus: [...menuTotals.entries()].map(([name, quantity]) => ({ name, quantity })).sort((a, b) => b.quantity - a.quantity), recentOrders: [{ id: order.id, order_number: order.order_number, order_type: type === 'Dine in' ? 'dine_in' : 'take_away', table_number: type === 'Dine in' ? Number(table) : null, status: 'paid', payment_method: paymentMethod, subtotal, tax, total, items: orderItems, created_at: paidAt, paid_at: paidAt }, ...current.recentOrders] };
+      return { ...current, todayRevenue: current.todayRevenue + total, totalTransactions: current.totalTransactions + 1, restoRevenue: current.restoRevenue + total, cash: current.cash + (paymentMethod === 'cash' ? total : 0), qris: current.qris + (paymentMethod === 'qris' ? total : 0), card: current.card + (paymentMethod === 'debit' ? total : 0), topMenus: [...menuTotals.entries()].map(([name, quantity]) => ({ name, quantity })).sort((a, b) => b.quantity - a.quantity), recentOrders: [{ id: order.id, order_number: order.order_number, order_type: type === 'Dine in' ? 'dine_in' : 'take_away', table_number: type === 'Dine in' ? Number(table) : null, status: 'paid', payment_method: paymentMethod, subtotal, tax, total, items: orderItems, created_at: paidAt, paid_at: paidAt }, ...current.recentOrders] };
     });
     setPaid(true); setPay(false); setCart([]); setScreen(type==='Take away'?'mahjong':'resto-tables'); setMessage('Pembayaran berhasil disimpan.');
     window.setTimeout(() => setPaid(false), 3500);
