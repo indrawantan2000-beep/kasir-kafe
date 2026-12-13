@@ -962,7 +962,7 @@ function App() {
     return { error: '' };
   }
 
-  if (!authReady || refreshSplashVisible) return <main className={`login-page refresh-page${darkMode ? ' dark' : ''}`} aria-label="Memuat aplikasi"><div className="refresh-logo-wrap"><img src={homeLogoUrl} alt="Fourfun Mahjong Cafe"/><span aria-hidden="true"/></div></main>;
+  if (!authReady || refreshSplashVisible) return <main className={`login-page refresh-page${darkMode ? ' dark' : ''}`} aria-label="Memuat aplikasi"><div className="refresh-logo-wrap"><img src={darkMode ? homeLogoUrl : logoUrl} alt="Fourfun Mahjong Cafe"/><span aria-hidden="true"/></div></main>;
   if (!session) return <Login onLogin={nextSession=>{setSession(nextSession);setScreen('dashboard');}}/>;
 
   return <div className={`app ${screen==='dashboard'?'dashboard-mode':''} ${darkMode?'dark-mode':''}`}>
