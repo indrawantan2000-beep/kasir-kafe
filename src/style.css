@@ -667,3 +667,25 @@
   .app:not(.dark-mode) .topbar .top-actions,.app.dark-mode .topbar .top-actions,.app:not(.dark-mode) .topbar .icon-button,.app.dark-mode .topbar .icon-button,.app:not(.dark-mode) .topbar .date,.app.dark-mode .topbar .date{color:#e8f2ea;border-color:rgba(224,242,228,.24)}
   .app:not(.dark-mode) .topbar .mobile-menu-toggle,.app.dark-mode .topbar .mobile-menu-toggle{background:rgba(255,255,255,.12);border-color:rgba(224,242,228,.3);color:#f2f8f3}
 }
+
+/* Product management uses the same compact row layout as Inventory. */
+.products-admin-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+.product-admin-card{display:grid;grid-template-columns:48px minmax(150px,1fr) auto;align-items:center;gap:14px;padding:11px 13px;border-radius:10px}
+.product-admin-photo{width:48px;height:48px;aspect-ratio:auto;position:relative;overflow:hidden;border-radius:9px}
+.product-admin-photo>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;padding:0;border-radius:inherit}
+.product-admin-photo>span{font-size:22px}
+.product-admin-photo>small{top:2px;left:2px;padding:2px 5px;font-size:7px}
+.product-admin-info{min-width:0;padding:0;display:grid;gap:4px}
+.product-admin-info>span{font-size:9px}
+.product-admin-info h2{overflow:hidden;margin:0;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.product-admin-info p{margin:0;font-size:11px}
+.product-admin-actions{flex-wrap:nowrap;justify-content:flex-end;gap:6px;padding:0}
+.product-admin-actions button{padding:6px 9px}
+@media(max-width:760px){
+  .products-admin-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+  .product-admin-card{grid-template-columns:44px minmax(0,1fr);gap:8px 11px;padding:10px}
+  .product-admin-photo{grid-column:1;grid-row:1;width:44px;height:44px}
+  .product-admin-info{grid-column:2;grid-row:1}
+  .product-admin-actions{grid-column:2;grid-row:2;justify-content:flex-start;gap:5px}
+  .product-admin-actions button{padding:6px 8px;font-size:9px}
+}
