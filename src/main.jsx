@@ -926,7 +926,7 @@ function App() {
   if (!session) return <Login onLogin={nextSession=>{setSession(nextSession);setScreen('dashboard');}}/>;
 
   return <div className={`app ${screen==='dashboard'?'dashboard-mode':''} ${darkMode?'dark-mode':''}`}>
-    <aside className="sidebar"><div className="brand"><div className="brand-logo-wrap"><img className="brand-logo" src={logoUrl} alt="Fourfun Mahjong Cafe"/></div></div><div className="side-label">MENU UTAMA</div><nav>
+    <aside className="sidebar"><button type="button" className="brand brand-home" aria-label="Kembali ke Dashboard" title="Kembali ke Dashboard" onClick={()=>{setDashboardPeriod('today');setScreen('dashboard');}}><div className="brand-logo-wrap"><img className="brand-logo" src={logoUrl} alt="Fourfun Mahjong Cafe"/></div></button><div className="side-label">MENU UTAMA</div><nav>
   {(isAdmin||profile?.role==='cashier')&&<button className={`nav-item ${screen==='dashboard'?'selected':''}`} onClick={()=>{setDashboardPeriod('today');setScreen('dashboard');}}><LayoutDashboard size={18}/><span>Dashboard</span></button>}
   <button className={`nav-item ${screen==='mahjong'||screen==='mahjong-table'?'selected':''}`} onClick={()=>setScreen('mahjong')}><Armchair size={18}/><span>Kasir</span></button>
   {isAdmin&&<button className={`nav-item ${screen==='history'?'selected':''}`} onClick={()=>setScreen('history')}><CalendarDays size={18}/><span>Riwayat harian</span></button>}{isAdmin&&<><button className={`nav-item ${screen==='inventory'?'selected':''}`} onClick={()=>setScreen('inventory')}><Boxes size={18}/><span>Inventory</span></button><button className={`nav-item ${screen==='products'?'selected':''}`} onClick={()=>setScreen('products')}><Package size={18}/><span>Produk</span></button></>}
