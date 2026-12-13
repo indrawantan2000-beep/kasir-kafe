@@ -20,6 +20,7 @@ const displayOrderItemName = (item) => {
 };
 const receiptEscape = (value) => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 function openReceiptWindow() {
+  if (/android/i.test(navigator.userAgent)) return null;
   try { return window.open('', '_blank', 'popup,width=420,height=720'); }
   catch { return null; }
 }
@@ -64,17 +65,23 @@ function makeReceiptText(order) {
     '\n\n'
   ].join('\n');
 }
-function printViaRawBt(printWindow, order) {
-  if (!printWindow || printWindow.closed || !/android/i.test(navigator.userAgent)) return false;
+function printViaRawBt(order) {
+  if (!/android/i.test(navigator.userAgent)) return false;
+  if (navigator.userActivation && !navigator.userActivation.isActive) return false;
   const bytes = new TextEncoder().encode(makeReceiptText(order));
   const binary = Array.from(bytes, byte => String.fromCharCode(byte)).join('');
   const encoded = btoa(binary);
-  printWindow.location.href = `rawbt:base64,${encoded}`;
+  const printLink = document.createElement('a');
+  printLink.href = `rawbt:base64,${encoded}`;
+  printLink.style.display = 'none';
+  document.body.appendChild(printLink);
+  printLink.click();
+  printLink.remove();
   return true;
 }
 function printReceiptInWindow(printWindow, order) {
+  if (/android/i.test(navigator.userAgent)) return printViaRawBt(order);
   if (!printWindow || printWindow.closed) return false;
-  if (printViaRawBt(printWindow, order)) return true;
   const items = Array.isArray(order.items) ? order.items : [];
   const itemRows = items.map(item => {
     const quantity = Number(item.quantity || 1);
@@ -96,6 +103,7 @@ function printReceiptInWindow(printWindow, order) {
   return true;
 }
 function printReceipt(order) {
+  if (/android/i.test(navigator.userAgent)) return printViaRawBt(order);
   const printWindow = openReceiptWindow();
   return printReceiptInWindow(printWindow, order);
 }
@@ -871,7 +879,7 @@ function App() {
   }
 
   function printReceiptForOrder(order) {
-    if (!printReceipt(order)) setMessage('Jendela cetak diblokir browser. Izinkan pop-up lalu tekan Cetak struk lagi.');
+    if (!printReceipt(order)) setMessage(/android/i.test(navigator.userAgent)?'Perintah cetak tidak terbuka. Pastikan RawBT sudah dipasang dan printer sudah terhubung, lalu tekan Cetak struk lagi.':'Jendela cetak diblokir browser. Izinkan pop-up lalu tekan Cetak struk lagi.');
   }
 
   async function saveMahjongRates() {
@@ -1008,7 +1016,7 @@ function App() {
     setMahjongCart([]);
     setMahjongPay(false);
     setScreen('mahjong');
-    setMessage(receiptReady?`Sesi selesai. Tagihan gabungan ${money(billTotal)} tersimpan (#${bill.order_number}).`:`Tagihan ${money(billTotal)} tersimpan, tetapi jendela cetak diblokir. Cetak ulang dari detail transaksi di Dashboard.`);
+    setMessage(receiptReady?`Sesi selesai. Tagihan gabungan ${money(billTotal)} tersimpan (#${bill.order_number}).`: /android/i.test(navigator.userAgent)?`Tagihan ${money(billTotal)} tersimpan. Cetak struk dari detail transaksi di Dashboard; pastikan RawBT dan printer sudah terhubung.`:`Tagihan ${money(billTotal)} tersimpan, tetapi jendela cetak diblokir. Cetak ulang dari detail transaksi di Dashboard.`);
     } finally { setFinishingMahjong(false); }
   }
 
@@ -1036,7 +1044,7 @@ function App() {
       orderItems.forEach(item => menuTotals.set(item.product_name, (menuTotals.get(item.product_name) || 0) + item.quantity));
       return { ...current, todayRevenue: current.todayRevenue + total, totalTransactions: current.totalTransactions + 1, restoRevenue: current.restoRevenue + total, cash: current.cash + (paymentMethod === 'cash' ? total : 0), qris: current.qris + (paymentMethod === 'qris' ? total : 0), card: current.card + (paymentMethod === 'debit' ? total : 0), topMenus: [...menuTotals.entries()].map(([name, quantity]) => ({ name, quantity })).sort((a, b) => b.quantity - a.quantity), recentOrders: [receiptOrder, ...current.recentOrders] };
     });
-    setPaid(true); setPay(false); setCart([]); setScreen(type==='Take away'?'mahjong':'resto-tables'); setMessage(receiptReady?'Pembayaran berhasil disimpan.':'Pembayaran tersimpan, tetapi jendela cetak diblokir. Cetak ulang struk dari Dashboard.');
+    setPaid(true); setPay(false); setCart([]); setScreen(type==='Take away'?'mahjong':'resto-tables'); setMessage(receiptReady?'Pembayaran berhasil disimpan.':/android/i.test(navigator.userAgent)?'Pembayaran tersimpan. Cetak struk dari detail transaksi di Dashboard; pastikan RawBT dan printer sudah terhubung.':'Pembayaran tersimpan, tetapi jendela cetak diblokir. Cetak ulang struk dari Dashboard.');
     window.setTimeout(() => setPaid(false), 3500);
   }
 
