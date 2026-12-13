@@ -494,3 +494,11 @@
 .app.dark-mode .bar-track,.app.dark-mode .peak-hour-row .bar-track{background:rgba(226,236,227,.1)}
 .app.dark-mode .dash-card>header,.app.dark-mode .history-table-title,.app.dark-mode .order-meta,.app.dark-mode .cart-head,.app.dark-mode .bill,.app.dark-mode .inventory-row,.app.dark-mode .profile{border-color:rgba(184,201,185,.12)}
 .app.dark-mode .search:focus-within,.app.dark-mode input:focus,.app.dark-mode select:focus,.app.dark-mode textarea:focus{border-color:rgba(123,178,128,.5);box-shadow:0 0 0 3px rgba(89,151,95,.13)}
+.app.dark-mode .stat-card.green{background:linear-gradient(135deg,#338d45,#37a94d);border:0;box-shadow:0 3px 10px #1d273314}
+.app.dark-mode .stat-card.blue{background:linear-gradient(135deg,#1670c9,#3789dc);border:0;box-shadow:0 3px 10px #1d273314}
+.app.dark-mode .stat-card.cyan{background:linear-gradient(135deg,#0082bb,#16a2d3);border:0;box-shadow:0 3px 10px #1d273314}
+.app.dark-mode .stat-card.orange{background:linear-gradient(135deg,#e95500,#fa790b);border:0;box-shadow:0 3px 10px #1d273314}
+.app.dark-mode .stat-card.purple{background:linear-gradient(135deg,#6138a2,#8157cb);border:0;box-shadow:0 3px 10px #1d273314}
+.app.dark-mode .stat-card.red{background:linear-gradient(135deg,#b91f2b,#da3b43);border:0;box-shadow:0 3px 10px #1d273314}
+.app.dark-mode .stat-icon{background:#ffffff28;color:inherit}
+.app.dark-mode .mobile-menu-toggle{border-color:rgba(143,194,149,.24);background:rgba(73,131,80,.15);color:#cfe5d1}
