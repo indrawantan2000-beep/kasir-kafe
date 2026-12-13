@@ -689,3 +689,20 @@
   .product-admin-actions{grid-column:2;grid-row:2;justify-content:flex-start;gap:5px}
   .product-admin-actions button{padding:6px 8px;font-size:9px}
 }
+.stock-history{margin-top:26px;padding-top:20px;border-top:1px solid rgba(77,132,91,.18)}
+.stock-history>header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.stock-history>header h2{margin:0 0 4px;font:700 16px Manrope;color:#244a32}
+.stock-history>header p,.stock-history>header>span{margin:0;color:#78867b;font-size:10px}
+.stock-history-list{display:grid;gap:8px}
+.stock-history-row{display:grid;grid-template-columns:minmax(180px,1fr) 100px minmax(180px,1fr);align-items:center;gap:14px;padding:11px 13px;border:1px solid rgba(77,132,91,.18);border-radius:10px;background:rgba(255,255,255,.62)}
+.stock-history-product,.stock-history-actor{display:grid;gap:4px;min-width:0}
+.stock-history-product b,.stock-history-actor b{overflow:hidden;color:#263d2d;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.stock-history-product small,.stock-history-actor small{color:#78867b;font-size:9px}
+.stock-history-quantity{justify-self:start;padding:4px 9px;border:1px solid rgba(57,136,76,.2);border-radius:999px;background:rgba(57,136,76,.09);color:#287540;font-size:10px;font-weight:700}
+.stock-history-empty{padding:18px 13px;border:1px solid rgba(77,132,91,.16);border-radius:10px;color:#78867b;background:rgba(255,255,255,.45);font-size:11px}
+.app.dark-mode .stock-history{border-color:rgba(184,201,185,.14)}
+.app.dark-mode .stock-history>header h2,.app.dark-mode .stock-history-product b,.app.dark-mode .stock-history-actor b{color:#e0e9e1}
+.app.dark-mode .stock-history>header p,.app.dark-mode .stock-history>header>span,.app.dark-mode .stock-history-product small,.app.dark-mode .stock-history-actor small,.app.dark-mode .stock-history-empty{color:#aab7ab}
+.app.dark-mode .stock-history-row,.app.dark-mode .stock-history-empty{border-color:rgba(184,201,185,.14);background:rgba(255,255,255,.035)}
+.app.dark-mode .stock-history-quantity{border-color:rgba(121,187,132,.24);background:rgba(69,139,79,.14);color:#b5dfb8}
+@media(max-width:560px){.stock-history-row{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}.stock-history-actor{grid-column:1/-1;padding-top:7px;border-top:1px solid rgba(77,132,91,.12)}.app.dark-mode .stock-history-actor{border-color:rgba(184,201,185,.12)}}
