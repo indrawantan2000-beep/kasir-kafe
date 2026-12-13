@@ -137,6 +137,9 @@
 .app.dark-mode .settings-logout-button{border-color:rgba(143,190,151,.28);background:rgba(55,97,63,.28);color:#e1f0e3}
 .sidebar .brand-home{width:100%;border:0;background:transparent;color:inherit;text-align:center;cursor:pointer}
 .sidebar .brand-home:focus-visible{outline:2px solid rgba(153,218,165,.8);outline-offset:4px;border-radius:8px}
+.brand-logo-wrap:after{-webkit-mask-image:url('./assets/fourfun-home-logo.png');mask-image:url('./assets/fourfun-home-logo.png')}
+.login-logo-wrap:after{-webkit-mask-image:url('./assets/fourfun-logo.png');mask-image:url('./assets/fourfun-logo.png')}
+.app.dark-mode .brand-logo{filter:none}
 
 .recent-card .recent-list{max-height:220px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.recent-row{width:100%;padding:0;border:0;background:transparent;text-align:left;font:inherit;cursor:pointer}.recent-row:hover{background:#f3f7fc}.recent-row:focus-visible{outline:2px solid #3478c9;outline-offset:-2px}.order-detail-modal{width:min(520px,100%);max-height:min(82vh,760px);overflow-y:auto}.order-detail-modal h2{margin:12px 0 5px}.order-detail-items{display:grid;gap:10px;margin:20px 0;padding:14px 0;border-block:1px solid #edf0f4}.order-detail-items>div,.order-detail-totals>div{display:flex;justify-content:space-between;gap:16px;font-size:11px}.order-detail-items>div span,.order-detail-totals>div span{color:#6f7886}.order-detail-items>div b,.order-detail-totals>div b{text-align:right}.order-detail-totals{display:grid;gap:10px}.order-detail-totals .order-detail-grand{padding-top:12px;border-top:1px solid #e6eaf0;color:#244d7b;font-size:14px;font-weight:700}.mahjong-cart button:disabled,.mahjong-food-item:disabled{opacity:.55;cursor:wait}
 

@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
 import logoUrl from './assets/fourfun-logo.png';
+import homeLogoUrl from './assets/fourfun-home-logo.png';
 import { Armchair, ArrowLeft, ArrowUpRight, Bell, Boxes, CalendarDays, Check, ChevronDown, CircleHelp, Coffee, Croissant, CupSoda, Download, LayoutDashboard, LogOut, Minus, Moon, MoreHorizontal, Package, Plus, RefreshCw, Search, Settings, ShoppingBag, ShoppingBasket, Soup, Sun, Trash2, UserRound, Utensils, Users, X } from 'lucide-react';
 import './style.css';
 
@@ -926,7 +927,7 @@ function App() {
   if (!session) return <Login onLogin={nextSession=>{setSession(nextSession);setScreen('dashboard');}}/>;
 
   return <div className={`app ${screen==='dashboard'?'dashboard-mode':''} ${darkMode?'dark-mode':''}`}>
-    <aside className="sidebar"><button type="button" className="brand brand-home" aria-label="Kembali ke Dashboard" title="Kembali ke Dashboard" onClick={()=>{setDashboardPeriod('today');setScreen('dashboard');}}><div className="brand-logo-wrap"><img className="brand-logo" src={logoUrl} alt="Fourfun Mahjong Cafe"/></div></button><div className="side-label">MENU UTAMA</div><nav>
+    <aside className="sidebar"><button type="button" className="brand brand-home" aria-label="Kembali ke Dashboard" title="Kembali ke Dashboard" onClick={()=>{setDashboardPeriod('today');setScreen('dashboard');}}><div className="brand-logo-wrap"><img className="brand-logo" src={homeLogoUrl} alt="Fourfun Mahjong Cafe"/></div></button><div className="side-label">MENU UTAMA</div><nav>
   {(isAdmin||profile?.role==='cashier')&&<button className={`nav-item ${screen==='dashboard'?'selected':''}`} onClick={()=>{setDashboardPeriod('today');setScreen('dashboard');}}><LayoutDashboard size={18}/><span>Dashboard</span></button>}
   <button className={`nav-item ${screen==='mahjong'||screen==='mahjong-table'?'selected':''}`} onClick={()=>setScreen('mahjong')}><Armchair size={18}/><span>Kasir</span></button>
   {isAdmin&&<button className={`nav-item ${screen==='history'?'selected':''}`} onClick={()=>setScreen('history')}><CalendarDays size={18}/><span>Riwayat harian</span></button>}{isAdmin&&<><button className={`nav-item ${screen==='inventory'?'selected':''}`} onClick={()=>setScreen('inventory')}><Boxes size={18}/><span>Inventory</span></button><button className={`nav-item ${screen==='products'?'selected':''}`} onClick={()=>setScreen('products')}><Package size={18}/><span>Produk</span></button></>}
