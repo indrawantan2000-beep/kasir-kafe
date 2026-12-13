@@ -76,6 +76,66 @@
 @media(max-width:1150px){.dashboard-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.sidebar .brand{padding-bottom:18px}.brand-logo-wrap{width:194px;height:58px}.login-logo-wrap{width:min(100%,260px);height:73px}.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+/* Fourfun green brand theme */
+.app:not(.dark-mode){color:#183a2b;background:radial-gradient(ellipse at 82% 0%,rgba(206,231,212,.48),transparent 39%),linear-gradient(135deg,#f7faf6,#eef5ef 62%,#f8faf7)}
+.app:not(.dark-mode) .sidebar,.app:not(.dark-mode).dashboard-mode .sidebar{background:linear-gradient(165deg,rgba(27,91,60,.98),rgba(16,66,45,.98));border-color:rgba(255,255,255,.16);box-shadow:8px 0 28px rgba(28,81,54,.12)}
+.app:not(.dark-mode) .side-label{color:rgba(245,251,246,.82)}
+.app:not(.dark-mode) .eyebrow{color:#708d78}
+.app:not(.dark-mode) .nav-item{color:rgba(245,251,246,.88)}
+.app:not(.dark-mode) .nav-item:hover{background:rgba(255,255,255,.13);color:#fff}
+.app:not(.dark-mode) .nav-item.selected,.app:not(.dark-mode).dashboard-mode .nav-item.selected{background:rgba(216,239,221,.2);color:#fff;box-shadow:inset 0 0 0 1px rgba(226,247,231,.18)}
+.app:not(.dark-mode) .brand,.app:not(.dark-mode) .profile{border-color:rgba(255,255,255,.18)}
+.app:not(.dark-mode) .brand small,.app:not(.dark-mode) .profile small,.app:not(.dark-mode) .plan p,.app:not(.dark-mode) .plan small{color:rgba(235,247,237,.76)}
+.app:not(.dark-mode) .plan{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(14px)}
+.app:not(.dark-mode) .plan>b,.app:not(.dark-mode) .plan small b,.app:not(.dark-mode) .profile b{color:#fff}
+.app:not(.dark-mode) .plan-line{background:rgba(255,255,255,.22)}
+.app:not(.dark-mode) .plan-line span{background:#a8d8b1}
+.app:not(.dark-mode) .avatar{background:rgba(255,255,255,.2);color:#fff}
+.app:not(.dark-mode) .topbar{background:rgba(255,255,255,.66);border-color:rgba(75,128,89,.16);backdrop-filter:blur(16px) saturate(145%)}
+.app:not(.dark-mode) .breadcrumbs,.app:not(.dark-mode) .top-actions,.app:not(.dark-mode) .icon-button,.app:not(.dark-mode) .date{color:#4c7058}
+.app:not(.dark-mode) .breadcrumbs b{color:#214b32}
+.app:not(.dark-mode) .table-card,.app:not(.dark-mode) .order-panel,.app:not(.dark-mode) .dash-card,.app:not(.dark-mode) .product,.app:not(.dark-mode) .product-admin-card,.app:not(.dark-mode) .today-card,.app:not(.dark-mode) .rate-cards>div,.app:not(.dark-mode) .running-session,.app:not(.dark-mode) .history-summary article,.app:not(.dark-mode) .history-table-card,.app:not(.dark-mode) .inventory-row,.app:not(.dark-mode) .inventory-count,.app:not(.dark-mode) .settings-card{border-color:rgba(77,132,91,.18)}
+.app:not(.dark-mode) .table-card-icon,.app:not(.dark-mode) .meta-icon{background:rgba(63,139,82,.12);color:#36774a}
+.app:not(.dark-mode) .product-price>b,.app:not(.dark-mode) .product-admin-info p,.app:not(.dark-mode) .history-summary article b,.app:not(.dark-mode) .rate-cards b,.app:not(.dark-mode) .running-session>div>strong{color:#28613c}
+.app:not(.dark-mode) .nav-item.selected,.app:not(.dark-mode) .categories button.cat-active,.app:not(.dark-mode) .order-types button.type-active{color:#28613c}
+.app:not(.dark-mode) .categories button.cat-active,.app:not(.dark-mode) .order-types button.type-active{background:rgba(71,145,86,.12)}
+.app:not(.dark-mode) .pay-button,.app:not(.dark-mode) .product-save-button,.app:not(.dark-mode) .start-session-button,.app:not(.dark-mode) .stock-save,.app:not(.dark-mode) .store-open-button{background:linear-gradient(135deg,#34844d,#21663b);border-color:rgba(42,111,59,.24);box-shadow:0 6px 16px rgba(39,106,56,.18)}
+.app:not(.dark-mode) .pay-button:hover,.app:not(.dark-mode) .product-save-button:hover,.app:not(.dark-mode) .start-session-button:hover,.app:not(.dark-mode) .stock-save:hover:not(:disabled),.app:not(.dark-mode) .store-open-button:hover{background:linear-gradient(135deg,#3c9658,#267445)}
+.app:not(.dark-mode) .takeaway-button,.app:not(.dark-mode) .history-back-button,.app:not(.dark-mode) .rate-save-button{background:rgba(69,139,81,.09);border-color:rgba(71,134,82,.24);color:#2c7041}
+.app:not(.dark-mode) .settings-role,.app:not(.dark-mode) .account-row>span,.app:not(.dark-mode) .payment-pill{background:rgba(69,139,81,.11);color:#2d7042}
+.app:not(.dark-mode) .inventory-count{color:#327546}
+.app:not(.dark-mode) .filters .search:focus-within,.app:not(.dark-mode) input:focus,.app:not(.dark-mode) select:focus,.app:not(.dark-mode) textarea:focus{border-color:rgba(56,132,74,.55);box-shadow:0 0 0 3px rgba(65,145,82,.11)}
+.app:not(.dark-mode) .mobile-bottom-nav{border-color:rgba(82,132,91,.17);background:rgba(249,252,248,.94)}
+.app:not(.dark-mode) .mobile-bottom-nav button.active{background:rgba(69,144,83,.12);color:#28613c}
+.app:not(.dark-mode) .mobile-drawer{border-color:rgba(80,138,91,.2);background:rgba(247,251,247,.95)}
+.app:not(.dark-mode) .mobile-drawer nav button.selected,.app:not(.dark-mode) .mobile-drawer nav button:active{border-color:rgba(71,145,86,.34);background:rgba(61,143,79,.12);color:#286c40}
+
+.app.dark-mode{color:#e5f1e8;background:radial-gradient(ellipse at 78% -5%,rgba(45,119,75,.25),transparent 40%),linear-gradient(140deg,#0d1c16,#10251b 58%,#0b1913)}
+.app.dark-mode .sidebar,.app.dark-mode.dashboard-mode .sidebar{background:linear-gradient(165deg,rgba(24,78,52,.98),rgba(13,50,34,.99));border-color:rgba(170,218,182,.16);box-shadow:8px 0 30px rgba(0,0,0,.23)}
+.app.dark-mode .brand-logo{filter:brightness(1.13) saturate(1.08) drop-shadow(0 2px 8px rgba(118,210,142,.24))}
+.app.dark-mode .nav-item{color:#c1d9c7}
+.app.dark-mode .nav-item:hover{background:rgba(136,204,151,.13);color:#f2fbf3}
+.app.dark-mode .nav-item.selected,.app.dark-mode.dashboard-mode .nav-item.selected{background:rgba(116,192,132,.2);color:#f1fbf3;box-shadow:inset 0 0 0 1px rgba(160,220,172,.18)}
+.app.dark-mode .topbar{background:rgba(12,30,21,.88);border-color:rgba(153,205,165,.14)}
+.app.dark-mode .breadcrumbs,.app.dark-mode .top-actions,.app.dark-mode .icon-button,.app.dark-mode .date{color:#b4d1ba}
+.app.dark-mode .breadcrumbs b,.app.dark-mode h1,.app.dark-mode h2,.app.dark-mode h3{color:#e8f5eb}
+.app.dark-mode .table-card,.app.dark-mode .order-panel,.app.dark-mode .dash-card,.app.dark-mode .product,.app.dark-mode .product-admin-card,.app.dark-mode .today-card,.app.dark-mode .rate-cards>div,.app.dark-mode .running-session,.app.dark-mode .history-summary article,.app.dark-mode .history-table-card,.app.dark-mode .inventory-row,.app.dark-mode .inventory-count,.app.dark-mode .settings-card{background:linear-gradient(145deg,rgba(27,55,39,.88),rgba(17,40,28,.88));border-color:rgba(136,190,147,.22);box-shadow:0 12px 30px rgba(0,0,0,.2),inset 0 1px rgba(220,245,224,.045);backdrop-filter:blur(20px) saturate(150%)}
+.app.dark-mode .product-price>b,.app.dark-mode .product-admin-info p,.app.dark-mode .rate-cards b,.app.dark-mode .history-summary article b,.app.dark-mode .running-session>div>strong{color:#d9f0de}
+.app.dark-mode .table-card-icon,.app.dark-mode .meta-icon{background:rgba(100,178,117,.16);color:#9bdbab}
+.app.dark-mode .categories button.cat-active,.app.dark-mode .order-types button.type-active,.app.dark-mode .takeaway-button,.app.dark-mode .history-back-button,.app.dark-mode .rate-save-button{background:rgba(91,169,109,.2);border-color:rgba(128,199,143,.28);color:#d8f3de}
+.app.dark-mode .pay-button,.app.dark-mode .product-save-button,.app.dark-mode .start-session-button,.app.dark-mode .stock-save,.app.dark-mode .store-open-button{background:linear-gradient(135deg,#398a51,#266c3d);border-color:rgba(148,215,159,.22);box-shadow:0 7px 18px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.12)}
+.app.dark-mode .settings-role,.app.dark-mode .account-row>span,.app.dark-mode .payment-pill{background:rgba(84,162,101,.2);color:#c9f0d2}
+.app.dark-mode .filters .search,.app.dark-mode .products-toolbar .search,.app.dark-mode .inventory-search,.app.dark-mode .search{border-color:rgba(138,190,148,.22);background:rgba(24,48,34,.72)}
+.app.dark-mode .mobile-bottom-nav{border-color:rgba(148,195,156,.2);background:rgba(10,27,18,.94)}
+.app.dark-mode .mobile-bottom-nav button.active{background:rgba(94,172,108,.23);color:#e4f7e7}
+.app.dark-mode .mobile-drawer{border-color:rgba(136,190,147,.22);background:rgba(13,34,22,.96)}
+.app.dark-mode .mobile-drawer-heading{border-color:rgba(140,190,151,.17)}
+.app.dark-mode .mobile-drawer-heading h2,.app.dark-mode .mobile-drawer-empty b{color:#e5f2e8}
+.app.dark-mode .mobile-drawer-heading>button,.app.dark-mode .mobile-drawer nav button{border-color:rgba(135,190,147,.22);background:rgba(42,76,52,.4);color:#d8ebdc}
+.app.dark-mode .mobile-drawer nav button.selected,.app.dark-mode .mobile-drawer nav button:active{border-color:rgba(108,180,122,.45);background:rgba(76,154,91,.26);color:#eef8f0}
+.app.dark-mode .mobile-drawer-empty{border-color:rgba(135,190,147,.2);background:rgba(42,75,48,.28);color:#b5cdb9}
+.app.dark-mode .settings-logout-button{border-color:rgba(143,190,151,.28);background:rgba(55,97,63,.28);color:#e1f0e3}
+
 .recent-card .recent-list{max-height:220px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.recent-row{width:100%;padding:0;border:0;background:transparent;text-align:left;font:inherit;cursor:pointer}.recent-row:hover{background:#f3f7fc}.recent-row:focus-visible{outline:2px solid #3478c9;outline-offset:-2px}.order-detail-modal{width:min(520px,100%);max-height:min(82vh,760px);overflow-y:auto}.order-detail-modal h2{margin:12px 0 5px}.order-detail-items{display:grid;gap:10px;margin:20px 0;padding:14px 0;border-block:1px solid #edf0f4}.order-detail-items>div,.order-detail-totals>div{display:flex;justify-content:space-between;gap:16px;font-size:11px}.order-detail-items>div span,.order-detail-totals>div span{color:#6f7886}.order-detail-items>div b,.order-detail-totals>div b{text-align:right}.order-detail-totals{display:grid;gap:10px}.order-detail-totals .order-detail-grand{padding-top:12px;border-top:1px solid #e6eaf0;color:#244d7b;font-size:14px;font-weight:700}.mahjong-cart button:disabled,.mahjong-food-item:disabled{opacity:.55;cursor:wait}
 
 .recent-row{font:9px 'DM Sans',sans-serif;line-height:1.3}.recent-row>strong{white-space:nowrap}.recent-row>span,.recent-row>b,.recent-row>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
