@@ -482,9 +482,9 @@ function App() {
     const mobileHeaderColor = window.matchMedia('(max-width: 760px)').matches;
     const browserColor = mobileHeaderColor ? '#194d32' : pageColor;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', browserColor);
-    document.documentElement.style.backgroundColor = browserColor;
+    document.documentElement.style.backgroundColor = pageColor;
     document.documentElement.style.colorScheme = darkMode ? 'dark' : 'light';
-    document.body.style.background = browserColor;
+    document.body.style.background = pageColor;
   }, [darkMode]);
 
   useEffect(() => {
