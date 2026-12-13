@@ -381,6 +381,8 @@ function App() {
   const [installPrompt, setInstallPrompt] = useState(null);
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(false);
+  const [refreshSplashVisible, setRefreshSplashVisible] = useState(true);
+  const refreshSplashStartedAt = useRef(Date.now());
   const [profile, setProfile] = useState(null);
   const [bootstrapEligible, setBootstrapEligible] = useState(false);
   const [menu, setMenu] = useState([]);
@@ -493,6 +495,13 @@ function App() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
     return () => listener.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!authReady) return undefined;
+    const remainingSplashTime = Math.max(0, 500 - (Date.now() - refreshSplashStartedAt.current));
+    const timeout = window.setTimeout(() => setRefreshSplashVisible(false), remainingSplashTime);
+    return () => window.clearTimeout(timeout);
+  }, [authReady]);
 
   useEffect(() => {
     if (!session || !supabase) { setStoreClosing(null); setStoreIsOpen(null); return; }
@@ -953,7 +962,7 @@ function App() {
     return { error: '' };
   }
 
-  if (!authReady) return <main className={`login-page refresh-page${darkMode ? ' dark' : ''}`} aria-label="Memuat aplikasi"><div className="refresh-logo-wrap"><img src={homeLogoUrl} alt="Fourfun Mahjong Cafe"/><span aria-hidden="true"/></div></main>;
+  if (!authReady || refreshSplashVisible) return <main className={`login-page refresh-page${darkMode ? ' dark' : ''}`} aria-label="Memuat aplikasi"><div className="refresh-logo-wrap"><img src={homeLogoUrl} alt="Fourfun Mahjong Cafe"/><span aria-hidden="true"/></div></main>;
   if (!session) return <Login onLogin={nextSession=>{setSession(nextSession);setScreen('dashboard');}}/>;
 
   return <div className={`app ${screen==='dashboard'?'dashboard-mode':''} ${darkMode?'dark-mode':''}`}>
