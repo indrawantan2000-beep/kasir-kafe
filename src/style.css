@@ -536,3 +536,86 @@
 .login-card .pay-button:hover{background:linear-gradient(135deg,#3c9658,#267445)}
 .login-card input{background:rgba(255,255,255,.88);border-color:rgba(77,132,91,.2);color:#183a2b;outline-color:#4e925a}
 .login-card input:focus{border-color:rgba(56,132,74,.55);box-shadow:0 0 0 3px rgba(65,145,82,.11)}
+
+/* Dark mode: remove remaining blue surfaces from forms, dialogs and controls. */
+.app.dark-mode .dashboard-range{background:rgba(31,36,31,.94);border-color:rgba(184,201,185,.14);color:#dce5dd}
+.app.dark-mode .dashboard-range>b,.app.dark-mode .dashboard-range-presets button,.app.dark-mode .dashboard-today-only{color:#c4cdc5}
+.app.dark-mode .dashboard-range-presets button:hover{background:rgba(255,255,255,.06)}
+.app.dark-mode .dashboard-range-presets button.range-active{background:rgba(78,139,85,.25);border-color:rgba(132,185,137,.3);color:#e2f1e3}
+.app.dark-mode .modal,.app.dark-mode .product-modal,.app.dark-mode .order-detail-modal{background:rgba(27,31,27,.96);border:1px solid rgba(184,201,185,.18);color:#e7ece8;box-shadow:0 24px 65px rgba(0,0,0,.52);backdrop-filter:blur(24px) saturate(130%)}
+.app.dark-mode .modal p,.app.dark-mode .modal label,.app.dark-mode .modal-close,.app.dark-mode .product-modal label small,.app.dark-mode .order-detail-items>div span,.app.dark-mode .order-detail-totals>div span{color:#aab4ab}
+.app.dark-mode .modal-icon{background:rgba(86,151,94,.18);border:1px solid rgba(143,194,149,.25);color:#a9d9b0}
+.app.dark-mode .modal-total,.app.dark-mode .closing-expected,.app.dark-mode .store-close-result{background:rgba(255,255,255,.045);border-color:rgba(184,201,185,.15);color:#c4cdc5}
+.app.dark-mode .modal-total b,.app.dark-mode .closing-expected b,.app.dark-mode .store-close-result-grid b{color:#e7ece8}
+.app.dark-mode .pay-method button{background:rgba(255,255,255,.045);border-color:rgba(184,201,185,.16);color:#dce5dd}
+.app.dark-mode .pay-method button:hover{background:rgba(255,255,255,.075);border-color:rgba(184,201,185,.24)}
+.app.dark-mode .pay-method button.method-active{background:rgba(67,130,73,.25);border-color:rgba(137,190,142,.5);color:#e8f4e9}
+.app.dark-mode .rate-cards>div{background:linear-gradient(145deg,rgba(34,39,34,.94),rgba(26,30,26,.94));border-color:rgba(184,201,185,.14)}
+.app.dark-mode .rate-input{background:rgba(18,22,18,.88);border-color:rgba(184,201,185,.18);color:#a9d9b0}
+.app.dark-mode .rate-input input{background:transparent;color:#edf2ed}
+.app.dark-mode .product-modal input,.app.dark-mode .product-modal textarea,.app.dark-mode .product-modal select,.app.dark-mode .closing-method input,.app.dark-mode .closing-notes textarea{background:rgba(18,22,18,.92);border-color:rgba(184,201,185,.18);color:#edf2ed}
+.app.dark-mode .product-modal input::placeholder,.app.dark-mode .product-modal textarea::placeholder{color:#929d93}
+.app.dark-mode .product-modal input[type=file]::file-selector-button{background:#303630;border:1px solid rgba(184,201,185,.2);border-radius:4px;color:#edf2ed}
+.app.dark-mode .product-modal-actions{background:transparent;border-top-color:rgba(184,201,185,.12)}
+.app.dark-mode .product-modal-actions>button,.app.dark-mode .closing-actions>button:first-child{background:rgba(255,255,255,.055);border-color:rgba(184,201,185,.18);color:#dce5dd}
+.app.dark-mode .product-modal-actions>.product-save-button{background:linear-gradient(135deg,#3d8248,#2b6537);border-color:rgba(151,204,154,.2);color:#fff}
+.app.dark-mode .product-photo-preview button{background:rgba(255,255,255,.055);border-color:rgba(184,201,185,.18);color:#dce5dd}
+.app.dark-mode .order-detail-items{border-color:rgba(184,201,185,.15)}
+.app.dark-mode .order-detail-totals .order-detail-grand{border-color:rgba(184,201,185,.16);color:#dce9dd}
+.app.dark-mode .order-detail-totals .order-detail-grand b{color:#a9d9b0}
+.app.dark-mode .closing-method{border-color:rgba(184,201,185,.15)}
+.app.dark-mode .closing-method>span>b,.app.dark-mode .closing-method>span>small,.app.dark-mode .closing-notes,.app.dark-mode .closing-help{color:#b8c2b9}
+.app:not(.dark-mode) .table-card.vip-table .table-card-icon{background:linear-gradient(145deg,#fff0bd,#f5d579);color:#8a6414;box-shadow:inset 0 0 0 1px rgba(176,132,31,.18)}
+.app:not(.dark-mode) .table-card.vip-table.occupied .table-card-icon{background:linear-gradient(145deg,#ffe0ce,#ffc2ad);color:#b52b35}
+.app:not(.dark-mode) .table-card.occupied{border-color:#d84949;background:linear-gradient(145deg,rgba(255,246,246,.98),rgba(255,232,232,.95));box-shadow:0 8px 24px rgba(198,54,54,.15),inset 0 1px rgba(255,255,255,.9)}
+.app:not(.dark-mode) .table-card.occupied .table-open i{background:#dc2626;box-shadow:0 0 0 3px rgba(220,38,38,.16)}
+.app:not(.dark-mode) .table-card.vip-table.occupied{border-color:#cf4141;background:linear-gradient(145deg,rgba(255,246,246,.98),rgba(255,232,232,.95))}
+.app:not(.dark-mode) .table-card.vip-table:hover{border-color:rgba(176,132,31,.48);box-shadow:0 15px 32px rgba(160,120,28,.14)}
+.app.dark-mode .table-card.vip-table .table-card-icon{background:linear-gradient(145deg,#8f6d27,#c29a3f);color:#fff2c5;box-shadow:inset 0 0 0 1px rgba(238,197,94,.25)}
+.app.dark-mode .table-card.vip-table.occupied .table-card-icon{background:linear-gradient(145deg,#8e3844,#b9434c);color:#fff0f0}
+.app.dark-mode .table-card.occupied{border-color:rgba(238,91,102,.75);background:linear-gradient(145deg,rgba(67,35,38,.96),rgba(42,28,30,.96));box-shadow:0 0 0 1px rgba(238,91,102,.16),0 10px 26px rgba(0,0,0,.3),0 0 22px rgba(193,57,68,.15)}
+.app.dark-mode .table-card.occupied .table-open{color:#e8b5b7}
+.app.dark-mode .table-card.occupied .table-open i{background:#ef626b;box-shadow:0 0 0 3px rgba(239,98,107,.2)}
+.app.dark-mode .table-card.vip-table{border-color:rgba(202,165,79,.36)}
+.app.dark-mode .table-card.vip-table.occupied{border-color:rgba(238,91,102,.75)}
+.app.dark-mode .table-open,.app.dark-mode .table-card.vip-table .table-open{color:#a9d9b0}
+.app.dark-mode .order-detail-modal .order-detail-grand,.app.dark-mode .order-detail-totals .order-detail-grand{color:#dce9dd}
+.app.dark-mode .order-detail-modal .order-detail-grand b,.app.dark-mode .order-detail-totals .order-detail-grand b{color:#a9d9b0}
+.app.dark-mode .history-summary article,.app.dark-mode .history-transactions,.app.dark-mode .history-day-detail,.app.dark-mode .history-transaction{background:linear-gradient(145deg,rgba(34,39,34,.94),rgba(26,30,26,.94));border-color:rgba(184,201,185,.14)}
+.app.dark-mode .history-transaction>header,.app.dark-mode .history-transaction:nth-child(even)>header,.app.dark-mode .history-transaction>footer{background:rgba(255,255,255,.035);border-color:rgba(184,201,185,.12)}
+.app.dark-mode .history-transaction-items>div,.app.dark-mode .history-transaction>footer .history-transaction-total{border-color:rgba(184,201,185,.14)}
+.app.dark-mode .history-transaction>header>div:first-child>b,.app.dark-mode .history-transaction-items>div b,.app.dark-mode .history-transaction-items>div>strong,.app.dark-mode .history-transaction>footer b{color:#e5ece6}
+.app.dark-mode .history-transaction>header>div:first-child>span,.app.dark-mode .history-transaction-meta,.app.dark-mode .history-transaction-items>div small,.app.dark-mode .history-transaction>footer span{color:#abb6ac}
+.app.dark-mode .history-transaction>footer .history-transaction-total b{color:#a9d9b0}
+.app.dark-mode .history-reconciliation,.app.dark-mode .history-sales-section{background:linear-gradient(145deg,rgba(34,39,34,.94),rgba(26,30,26,.94));border-color:rgba(184,201,185,.14)}
+.app.dark-mode .history-recon-heading h2,.app.dark-mode .history-section-heading h2,.app.dark-mode .history-recon-total article b,.app.dark-mode .history-sales-summary article b,.app.dark-mode .history-method-grid article>b,.app.dark-mode .history-method-grid article>div strong{color:#e5ece6}
+.app.dark-mode .history-recon-total article span,.app.dark-mode .history-sales-summary article span,.app.dark-mode .history-method-grid article>div span{color:#abb6ac}
+.app.dark-mode .history-day-row,.app.dark-mode .history-day-row.is-closed,.app.dark-mode .history-day-row.is-selected,.app.dark-mode .history-day-row.is-closed:hover{background:rgba(255,255,255,.035);border-color:rgba(184,201,185,.14);color:#dce5dd}
+.app.dark-mode .history-day-revenue{color:#e0e9e1}
+.app.dark-mode .history-day-difference{color:#b5d9b9}
+.app.dark-mode .history-back-button,.app.dark-mode .history-month-toolbar button,.app.dark-mode .rate-save-button{background:rgba(78,139,85,.18);border-color:rgba(132,185,137,.25);color:#dcebdd}
+.app.dark-mode .history-month-toolbar button:disabled{background:rgba(255,255,255,.035);color:#89948a}
+.app.dark-mode .history-date,.app.dark-mode .history-date input{background:rgba(27,31,27,.94);border-color:rgba(184,201,185,.16);color:#dce5dd}
+.app.dark-mode .settings-role,.app.dark-mode .account-row>span,.app.dark-mode .payment-pill{background:rgba(83,145,90,.18);border-color:rgba(143,194,149,.22);color:#cce5cf}
+.app.dark-mode .settings-form input,.app.dark-mode .settings-form select,.app.dark-mode .settings-form textarea{background:#1c211c;border-color:rgba(184,201,185,.18);color:#edf2ed}
+.app.dark-mode .settings-form input:focus,.app.dark-mode .settings-form select:focus{border-color:rgba(123,178,128,.5);box-shadow:0 0 0 3px rgba(89,151,95,.13)}
+.app.dark-mode .settings-form select option{background:#1c211c;color:#edf2ed}
+.app.dark-mode .settings-form .pay-button{background:linear-gradient(135deg,#3d8248,#2b6537);border-color:rgba(151,204,154,.2);color:#fff}
+.app.dark-mode .qty button,.app.dark-mode .mahjong-cart button,.app.dark-mode .stock-controls button,.app.dark-mode .stock-controls input,.app.dark-mode .product-admin-actions button,.app.dark-mode .product-photo-preview button{background:rgba(255,255,255,.055);border-color:rgba(184,201,185,.16);color:#dce5dd}
+.app.dark-mode .product-admin-actions .danger-link{background:rgba(153,52,58,.18);border-color:rgba(223,104,111,.24);color:#f2b4b7}
+.app.dark-mode .stock-state{color:#9bd5a2}
+.app.dark-mode .stock-state.stock-low{color:#f0c674}
+.app.dark-mode .history-date input{background:transparent}
+.app.dark-mode .topbar{background:rgba(17,20,17,.94);border-color:rgba(191,211,193,.1)}
+.app.dark-mode .mobile-bottom-nav{background:rgba(17,20,17,.96);border-color:rgba(191,211,193,.13)}
+.app.dark-mode .mobile-menu-toggle{background:rgba(73,131,80,.15);border-color:rgba(143,194,149,.24);color:#cfe5d1}
+.app.dark-mode .mobile-drawer-heading>button,.app.dark-mode .mobile-drawer nav button{background:rgba(255,255,255,.045);border-color:rgba(191,211,193,.14);color:#d4ded5}
+.app.dark-mode .mobile-drawer nav button.selected,.app.dark-mode .mobile-drawer nav button:active{background:rgba(81,143,88,.16);border-color:rgba(126,182,132,.3);color:#e4f1e5}
+.app.dark-mode .app-message{background:rgba(67,130,73,.16);border-color:rgba(137,190,142,.24);color:#d8ead9}
+.app.dark-mode .search:focus-within,.app.dark-mode input:focus,.app.dark-mode select:focus,.app.dark-mode textarea:focus{border-color:rgba(123,178,128,.5);box-shadow:0 0 0 3px rgba(89,151,95,.13)}
+.app.dark-mode .delete-confirm-modal{background:linear-gradient(145deg,rgba(34,39,34,.98),rgba(24,29,24,.98));border-color:rgba(184,201,185,.16);color:#e7ece8}
+.app.dark-mode .delete-confirm-modal p,.app.dark-mode .delete-confirm-modal p b{color:#b9c4ba}
+.app.dark-mode .delete-confirm-actions button{background:rgba(255,255,255,.055);border-color:rgba(184,201,185,.18);color:#dce5dd}
+.app.dark-mode .delete-confirm-actions .delete-confirm-yes{background:linear-gradient(135deg,#bd4148,#96353a);border-color:rgba(239,130,136,.28);color:#fff}
+.app:not(.dark-mode) .table-card.occupied .table-duration{padding:3px 7px;border:1px solid rgba(220,38,38,.18);border-radius:999px;background:rgba(255,255,255,.72);color:#a92b32}
+.app.dark-mode .table-card.occupied .table-duration{padding:3px 7px;border:1px solid rgba(239,98,107,.25);border-radius:999px;background:rgba(239,98,107,.12);color:#ffd3d5}
