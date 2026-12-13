@@ -65,6 +65,116 @@ function makeReceiptText(order) {
     '\n\n'
   ].join('\n');
 }
+const receiptBluetoothServices = [
+  '000018f0-0000-1000-8000-00805f9b34fb',
+  'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+  '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+  '0000ff00-0000-1000-8000-00805f9b34fb',
+  '0000ffe0-0000-1000-8000-00805f9b34fb',
+  '0000fee7-0000-1000-8000-00805f9b34fb'
+];
+function encodeThermalReceipt(order, logoBytes = []) {
+  const columns = 32;
+  const bytes = [];
+  const command = (...values) => bytes.push(...values);
+  const text = value => {
+    const ascii = String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/×/g, 'x').replace(/[·•]/g, '-').replace(/−/g, '-').replace(/[^\x20-\x7e]/g, '?');
+    for (let i = 0; i < ascii.length; i += 1) bytes.push(ascii.charCodeAt(i));
+  };
+  const lineBreak = () => command(10);
+  const wrap = value => {
+    const words = String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/×/g, 'x').replace(/[·•]/g, '-').replace(/[^\x20-\x7e]/g, '?').trim().split(/\s+/).filter(Boolean);
+    const lines = [];
+    let current = '';
+    for (const word of words) {
+      if (!current) current = word;
+      else if (`${current} ${word}`.length <= columns) current += ` ${word}`;
+      else { lines.push(current); current = word; }
+      while (current.length > columns) { lines.push(current.slice(0, columns)); current = current.slice(columns); }
+    }
+    if (current) lines.push(current);
+    return lines;
+  };
+  const centered = value => { command(27, 97, 1); wrap(value).forEach(row => { text(row); lineBreak(); }); command(27, 97, 0); };
+  const rule = char => { text(char.repeat(columns)); lineBreak(); };
+  const row = (label, value) => {
+    const right = String(value ?? '');
+    const left = String(label ?? '').slice(0, Math.max(0, columns - right.length - 1));
+    text(`${left}${' '.repeat(Math.max(1, columns - left.length - right.length))}${right}`);
+    lineBreak();
+  };
+  const moneyText = value => money(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, '?');
+  const orderNumber = order.order_number || String(order.id || '').slice(0, 8);
+  const orderType = order.order_type === 'dine_in'
+    ? (isMahjongOrder(order) ? `Mahjong ${tableDisplayName(order.table_number)}` : `Dine in ${tableDisplayName(order.table_number)}`)
+    : 'Take away';
+  const payment = order.payment_method === 'cash' ? 'Tunai' : order.payment_method === 'qris' ? 'QRIS' : 'Kartu debit';
+  const date = new Date(order.paid_at || order.created_at || Date.now()).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
+
+  command(27, 64);
+  if (logoBytes.length) { command(...logoBytes); lineBreak(); }
+  command(27, 97, 1, 27, 69, 1, 29, 33, 0x11); centered('FOURFUN');
+  command(29, 33, 0, 27, 69, 0); centered('MAHJONG - CAFE - SOCIAL');
+  centered('');
+  command(27, 97, 0);
+  rule('=');
+  row('Transaksi', `#${orderNumber}`);
+  row('Jenis', orderType);
+  row('Waktu', date);
+  rule('-');
+  (Array.isArray(order.items) ? order.items : []).forEach(item => {
+    const quantity = Number(item.quantity || 1);
+    const name = displayOrderItemName(item);
+    wrap(name).forEach(part => { text(part); lineBreak(); });
+    const detail = isMahjongRentalItem(item) ? `${quantity} jam` : `${quantity} x ${moneyText(item.unit_price)}`;
+    const amount = Number(item.subtotal ?? Number(item.unit_price || 0) * quantity);
+    row(`  ${detail}`, moneyText(amount));
+  });
+  rule('-');
+  row('Subtotal', moneyText(order.subtotal));
+  row('Pajak', moneyText(order.tax));
+  row('Pembayaran', payment);
+  rule('=');
+  command(27, 69, 1, 29, 33, 1);
+  row('TOTAL', moneyText(order.total));
+  command(29, 33, 0, 27, 69, 0);
+  rule('=');
+  command(27, 97, 1);
+  centered('Terima kasih telah berkunjung!');
+  centered('FOURFUN Mahjong Cafe');
+  command(27, 97, 0, 10, 10, 10, 10, 29, 86, 66, 0);
+  return new Uint8Array(bytes);
+}
+async function makeReceiptLogoBytes() {
+  const image = new Image();
+  image.src = logoUrl;
+  await image.decode();
+  const width = 256;
+  const height = Math.max(1, Math.round(image.height * width / image.width));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) throw new Error('Logo struk tidak dapat disiapkan.');
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, width, height);
+  context.drawImage(image, 0, 0, width, height);
+  const pixels = context.getImageData(0, 0, width, height).data;
+  const bytesPerRow = width / 8;
+  const result = [0x1d, 0x76, 0x30, 0, bytesPerRow & 255, bytesPerRow >> 8, height & 255, height >> 8];
+  for (let y = 0; y < height; y += 1) {
+    for (let byteIndex = 0; byteIndex < bytesPerRow; byteIndex += 1) {
+      let value = 0;
+      for (let bit = 0; bit < 8; bit += 1) {
+        const index = (y * width + byteIndex * 8 + bit) * 4;
+        const luminance = 0.3 * pixels[index] + 0.59 * pixels[index + 1] + 0.11 * pixels[index + 2];
+        if (pixels[index + 3] > 40 && luminance < 150) value |= 128 >> bit;
+      }
+      result.push(value);
+    }
+  }
+  return result;
+}
 function printReceiptInWindow(printWindow, order) {
   if (!printWindow || printWindow.closed) return false;
   const items = Array.isArray(order.items) ? order.items : [];
@@ -460,7 +570,8 @@ function ProductsPage({ products, productCategories, loading, onSave, onToggleAc
 }
 
 function App() {
-  const bluetoothPrinterRef = useRef(null);
+  const bluetoothPrinterRef = useRef({ device: null, characteristic: null, disconnectHandler: null });
+  const bluetoothPrintLock = useRef(false);
   const [printerStatus, setPrinterStatus] = useState('checking');
   const [printerMessage, setPrinterMessage] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -517,85 +628,116 @@ function App() {
   const canOpenSettings = isAdmin || bootstrapEligible;
 
   useEffect(() => {
-    const serial = navigator.serial;
-    if (!serial) { setPrinterStatus('unsupported'); return; }
-    let active = true;
-    const restorePrinterPermission = async () => {
-      try {
-        const ports = await serial.getPorts();
-        if (!active) return;
-        if (ports.length) {
-          bluetoothPrinterRef.current = ports[0];
-          setPrinterStatus('saved');
-          setPrinterMessage('Printer yang sudah dipilih siap dipakai. Struk akan dikirim langsung setelah transaksi disimpan.');
-        } else setPrinterStatus('disconnected');
-      } catch {
-        if (active) setPrinterStatus('disconnected');
-      }
-    };
-    const onDisconnect = event => {
-      if (event.target === bluetoothPrinterRef.current) {
-        bluetoothPrinterRef.current = null;
-        setPrinterStatus('disconnected');
-        setPrinterMessage('Printer terputus. Sambungkan kembali dari menu Akun.');
-      }
-    };
-    restorePrinterPermission();
-    serial.addEventListener('disconnect', onDisconnect);
-    return () => { active = false; serial.removeEventListener('disconnect', onDisconnect); };
-  }, []);
-
-  async function connectBluetoothPrinter() {
-    if (!navigator.serial) {
+    if (!navigator.bluetooth?.requestDevice) {
       setPrinterStatus('unsupported');
-      setPrinterMessage('Fitur cetak langsung Bluetooth perlu Chrome Android terbaru dan halaman aplikasi dibuka melalui HTTPS.');
+      setPrinterMessage('Cetak Bluetooth langsung perlu Chrome Android dan halaman HTTPS.');
       return;
     }
+    setPrinterStatus('disconnected');
+    setPrinterMessage('Pilih printer Bluetooth sekali dari menu Akun sebelum transaksi pertama.');
+  }, []);
+
+  async function getBluetoothWriteCharacteristic(device) {
+    const saved = bluetoothPrinterRef.current;
+    if (saved.device === device && saved.characteristic && device.gatt?.connected) return saved.characteristic;
+    if (!device?.gatt) throw new Error('Printer Bluetooth tidak tersedia.');
+    const server = device.gatt.connected ? device.gatt : await device.gatt.connect();
+    const services = await server.getPrimaryServices();
+    for (const service of services) {
+      let characteristics = [];
+      try { characteristics = await service.getCharacteristics(); } catch { continue; }
+      const characteristic = characteristics.find(item => item.properties.writeWithoutResponse || item.properties.write);
+      if (characteristic) {
+        const previous = bluetoothPrinterRef.current;
+        if (previous.device && previous.device !== device && previous.disconnectHandler) {
+          previous.device.removeEventListener('gattserverdisconnected', previous.disconnectHandler);
+        }
+        const disconnectHandler = previous.device === device && previous.disconnectHandler
+          ? previous.disconnectHandler
+          : () => {
+            bluetoothPrinterRef.current = { ...bluetoothPrinterRef.current, characteristic: null };
+            setPrinterStatus('disconnected');
+            setPrinterMessage('Printer terputus. Hubungkan kembali dari menu Akun.');
+          };
+        device.addEventListener('gattserverdisconnected', disconnectHandler);
+        bluetoothPrinterRef.current = { device, characteristic, disconnectHandler };
+        return characteristic;
+      }
+    }
+    throw new Error('Printer terhubung, tetapi tidak memiliki jalur tulis struk yang didukung.');
+  }
+
+  async function requestBluetoothPrinter() {
+    if (!navigator.bluetooth?.requestDevice) {
+      setPrinterStatus('unsupported');
+      setPrinterMessage('Browser ini tidak mendukung Bluetooth. Gunakan Chrome di HP Android melalui HTTPS.');
+      return false;
+    }
     setPrinterStatus('connecting');
-    setPrinterMessage('Pilih printer thermal dari daftar perangkat yang sudah dipasangkan.');
+    setPrinterMessage('Pilih printer thermal 58 mm dari daftar Bluetooth.');
     try {
-      const port = await navigator.serial.requestPort();
-      if (!port.readable && !port.writable) await port.open({ baudRate: 9600 });
-      bluetoothPrinterRef.current = port;
+      const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: receiptBluetoothServices });
+      await getBluetoothWriteCharacteristic(device);
       setPrinterStatus('connected');
-      setPrinterMessage('Printer tersambung. Transaksi berikutnya akan langsung mencetak struk 58 mm.');
+      setPrinterMessage(`Printer ${device.name || 'Bluetooth'} tersambung. Transaksi berikutnya akan mencetak struk otomatis.`);
+      return true;
     } catch (error) {
       setPrinterStatus('disconnected');
-      setPrinterMessage(error?.name === 'NotFoundError' ? 'Printer belum dipilih. Pastikan printer dipasangkan dulu di Bluetooth Android.' : `Printer gagal tersambung: ${error?.message || 'Periksa Bluetooth dan coba lagi.'}`);
+      if (error?.name === 'NotFoundError') setPrinterMessage('Pemilihan printer dibatalkan.');
+      else setPrinterMessage(`Printer gagal tersambung: ${error?.message || 'Periksa Bluetooth dan coba lagi.'}`);
+      return false;
     }
   }
 
-  async function printOrderToBluetooth(order) {
-    try {
-      const serial = navigator.serial;
-      if (!serial) throw new Error('Browser ini belum mendukung cetak langsung Bluetooth. Gunakan Chrome Android terbaru.');
-      let port = bluetoothPrinterRef.current;
-      if (!port) {
-        const ports = await serial.getPorts();
-        port = ports[0];
-        if (port) bluetoothPrinterRef.current = port;
+  async function connectBluetoothPrinter() { return requestBluetoothPrinter(); }
+
+  async function prepareBluetoothPrinterForPayment() {
+    if (!/android/i.test(navigator.userAgent)) return true;
+    const device = bluetoothPrinterRef.current.device;
+    if (device) {
+      try {
+        await getBluetoothWriteCharacteristic(device);
+        setPrinterStatus('connected');
+        return true;
+      } catch (error) {
+        setPrinterStatus('disconnected');
+        setPrinterMessage(`Printer belum siap: ${error?.message || 'Hubungkan kembali dari menu Akun.'}`);
+        return false;
       }
-      if (!port) throw new Error('Printer belum dihubungkan. Buka menu Akun lalu tekan Hubungkan printer.');
-      if (!port.readable && !port.writable) await port.open({ baudRate: 9600 });
-      const printableText = makeReceiptText(order)
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-        .replace(/×/g, 'x').replace(/[·•]/g, '-')
-        .replace(/[^\x09\x0A\x0D\x20-\x7E]/g, '?');
-      const text = new TextEncoder().encode(printableText.replace(/\n/g, '\r\n'));
-      const bytes = new Uint8Array(2 + text.length + 7);
-      bytes.set([0x1b, 0x40], 0); // ESC @: reset printer
-      bytes.set(text, 2);
-      bytes.set([0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x42, 0x00], 2 + text.length); // feed and partial cut
-      const writer = port.writable.getWriter();
-      try { await writer.write(bytes); } finally { writer.releaseLock(); }
+    }
+    // Request permission before any network/database awaits so Chrome still recognizes the payment tap.
+    return requestBluetoothPrinter();
+  }
+
+  async function printOrderToBluetooth(order) {
+    if (bluetoothPrintLock.current) return false;
+    bluetoothPrintLock.current = true;
+    try {
+      if (!navigator.bluetooth) throw new Error('Browser ini tidak mendukung Bluetooth. Gunakan Chrome di HP Android.');
+      const device = bluetoothPrinterRef.current.device;
+      if (!device) throw new Error('Printer belum terhubung. Pilih printer Bluetooth dari menu Akun.');
+      const characteristic = await getBluetoothWriteCharacteristic(device);
+      let logoBytes = [];
+      try { logoBytes = await makeReceiptLogoBytes(); } catch { /* Cetak tetap berjalan tanpa logo jika aset gagal dimuat. */ }
+      const data = encodeThermalReceipt(order, logoBytes);
+      const withoutResponse = characteristic.properties.writeWithoutResponse && typeof characteristic.writeValueWithoutResponse === 'function';
+      const chunkSize = withoutResponse ? 180 : 100;
+      for (let offset = 0; offset < data.length; offset += chunkSize) {
+        const chunk = data.slice(offset, offset + chunkSize);
+        if (withoutResponse) await characteristic.writeValueWithoutResponse(chunk);
+        else if (typeof characteristic.writeValueWithResponse === 'function') await characteristic.writeValueWithResponse(chunk);
+        else await characteristic.writeValue(chunk);
+        await new Promise(resolve => window.setTimeout(resolve, withoutResponse ? 25 : 5));
+      }
       setPrinterStatus('connected');
-      setPrinterMessage('Struk berhasil dikirim ke printer Bluetooth.');
+      setPrinterMessage(`Struk berhasil dicetak melalui ${device.name || 'printer Bluetooth'}.`);
       return true;
     } catch (error) {
       setPrinterStatus('disconnected');
       setPrinterMessage(`Struk belum tercetak: ${error?.message || 'Printer tidak merespons.'}`);
+      bluetoothPrinterRef.current = { ...bluetoothPrinterRef.current, characteristic: null };
       return false;
-    }
+    } finally { bluetoothPrintLock.current = false; }
   }
 
   useEffect(() => {
@@ -949,8 +1091,10 @@ function App() {
   }
 
   async function printReceiptForOrder(order) {
-    const printed = /android/i.test(navigator.userAgent) ? await printOrderToBluetooth(order) : printReceipt(order);
-    if (!printed) setMessage(/android/i.test(navigator.userAgent)?'Struk belum tercetak. Periksa koneksi printer di menu Akun, lalu coba Cetak struk lagi.':'Jendela cetak diblokir browser. Izinkan pop-up lalu tekan Cetak struk lagi.');
+    const isAndroid = /android/i.test(navigator.userAgent);
+    const printerReady = isAndroid && !bluetoothPrinterRef.current.device ? await requestBluetoothPrinter() : true;
+    const printed = isAndroid ? (printerReady ? await printOrderToBluetooth(order) : false) : printReceipt(order);
+    if (!printed) setMessage(isAndroid ? 'Struk belum tercetak. Periksa koneksi printer Bluetooth lalu coba Cetak struk lagi.' : 'Jendela cetak diblokir browser. Izinkan pop-up lalu tekan Cetak struk lagi.');
   }
 
   async function saveMahjongRates() {
@@ -1056,9 +1200,11 @@ function App() {
 
   async function finishMahjongSession(rental) {
     if (!rental || !supabase || finishingMahjong) return;
-    const receiptWindow = openReceiptWindow();
+    const isAndroid = /android/i.test(navigator.userAgent);
+    const receiptWindow = isAndroid ? null : openReceiptWindow();
     setFinishingMahjong(true);
     try {
+      const printerReady = isAndroid ? await prepareBluetoothPrinterForPayment() : true;
       const paymentMethod = method === 'Tunai' ? 'cash' : method === 'QRIS' ? 'qris' : 'debit';
       const productIds = [...new Set(mahjongCart.map(item => item.id).filter(Boolean))];
       let existingProductIds = new Set();
@@ -1081,7 +1227,7 @@ function App() {
       const { data: savedOrder } = await supabase.from('orders').select('id,order_number,order_type,table_number,status,payment_method,subtotal,tax,total,items,created_at,paid_at').eq('id', bill.order_id).maybeSingle();
       const billedHours = calculateMahjongBilledHours(rental.started_at, endedAt);
       const recentOrder = savedOrder || { id: bill.order_id, order_number: bill.order_number, order_type: 'dine_in', table_number: selectedMahjongTable.table_number, status: 'paid', payment_method: paymentMethod, subtotal: rentalAmount + foodSubtotal, tax: Number(bill.food_tax || 0), total: billTotal, items: [{ product_name: `Sewa Mahjong ${tableDisplayName(selectedMahjongTable.table_number)}`, quantity: billedHours, unit_price: Math.round(rentalAmount / billedHours), subtotal: rentalAmount }, ...mahjongCart.map(item => ({ product_name: item.name, quantity: item.qty, unit_price: item.price, subtotal: item.price * item.qty }))], created_at: endedAt, paid_at: endedAt };
-    const receiptReady = /android/i.test(navigator.userAgent) ? await printOrderToBluetooth(recentOrder) : printReceiptInWindow(receiptWindow, recentOrder);
+      const receiptReady = isAndroid ? (printerReady ? await printOrderToBluetooth(recentOrder) : false) : printReceiptInWindow(receiptWindow, recentOrder);
     setMahjongSessions(current => current.filter(item => item.id !== rental.id));
     setStats(current => ({ ...current, todayRevenue: current.todayRevenue + billTotal, totalTransactions: current.totalTransactions + 1, mahjongRevenue: current.mahjongRevenue + rentalAmount, restoRevenue: current.restoRevenue + foodSubtotal + Number(bill.food_tax || 0), activeTables: current.activeTables.filter(item => item.id !== rental.id), occupancy: mahjongTables.length ? Math.round(((current.activeTables.length - 1) / mahjongTables.length) * 100) : 0, recentOrders: [recentOrder, ...current.recentOrders] }));
     setMahjongCart([]);
@@ -1093,7 +1239,9 @@ function App() {
 
   async function finish() {
     if (!cart.length || !supabase) return;
-    const receiptWindow = openReceiptWindow();
+    const isAndroid = /android/i.test(navigator.userAgent);
+    const receiptWindow = isAndroid ? null : openReceiptWindow();
+    const printerReady = isAndroid ? await prepareBluetoothPrinterForPayment() : true;
     const orderItems = cart.map(item => ({ product_id: item.id, product_name: item.name, unit_price: item.price, quantity: item.qty, subtotal: item.price * item.qty }));
     const paymentMethod = method === 'Tunai' ? 'cash' : method === 'QRIS' ? 'qris' : 'debit';
     const paidAt = new Date().toISOString();
@@ -1109,7 +1257,7 @@ function App() {
     const { error: itemError } = await supabase.from('order_items').insert(orderItems.map(item => ({ ...item, order_id: order.id })));
     if (itemError) { receiptWindow?.close(); setMessage(`Pesanan tersimpan, tetapi rincian item gagal: ${itemError.message}`); return; }
     const receiptOrder = { id: order.id, order_number: order.order_number, order_type: type === 'Dine in' ? 'dine_in' : 'take_away', table_number: type === 'Dine in' ? Number(table) : null, status: 'paid', payment_method: paymentMethod, subtotal, tax, total, items: orderItems, created_at: paidAt, paid_at: paidAt };
-    const receiptReady = /android/i.test(navigator.userAgent) ? await printOrderToBluetooth(receiptOrder) : printReceiptInWindow(receiptWindow, receiptOrder);
+    const receiptReady = isAndroid ? (printerReady ? await printOrderToBluetooth(receiptOrder) : false) : printReceiptInWindow(receiptWindow, receiptOrder);
     setStats(current => {
       const menuTotals = new Map(current.topMenus.map(item => [item.name, item.quantity]));
       orderItems.forEach(item => menuTotals.set(item.product_name, (menuTotals.get(item.product_name) || 0) + item.quantity));
