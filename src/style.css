@@ -505,3 +505,34 @@
 .app.dark-mode .stat-card.red{background:linear-gradient(135deg,#b91f2b,#da3b43);border:0;box-shadow:0 3px 10px #1d273314}
 .app.dark-mode .stat-icon{background:#ffffff28;color:inherit}
 .app.dark-mode .mobile-menu-toggle{border-color:rgba(143,194,149,.24);background:rgba(73,131,80,.15);color:#cfe5d1}
+.app.dark-mode .sidebar,.app.dark-mode.dashboard-mode .sidebar{background:linear-gradient(165deg,#1c623e,#12482f);border-color:rgba(177,220,184,.16);box-shadow:8px 0 28px rgba(0,0,0,.3)}
+.app.dark-mode .sidebar .nav-item.selected,.app.dark-mode.dashboard-mode .sidebar .nav-item.selected{background:rgba(198,234,204,.18);color:#f0f8f1;box-shadow:inset 0 0 0 1px rgba(204,237,209,.16)}
+.app.dark-mode .sidebar .nav-item:hover{background:rgba(198,234,204,.12);color:#fff}
+.app.dark-mode .sidebar .brand,.app.dark-mode .sidebar .profile{border-color:rgba(211,237,215,.18)}
+.app.dark-mode .sidebar .side-label,.app.dark-mode .sidebar .brand small,.app.dark-mode .sidebar .profile small,.app.dark-mode .sidebar .plan p,.app.dark-mode .sidebar .plan small{color:rgba(236,247,237,.78)}
+.app.dark-mode .sidebar .plan{background:rgba(255,255,255,.1);border-color:rgba(218,242,221,.17)}
+.app.dark-mode .sidebar .plan>b,.app.dark-mode .sidebar .plan small b,.app.dark-mode .sidebar .profile b{color:#fff}
+.app.dark-mode .sidebar .plan-line{background:rgba(255,255,255,.2)}
+.app.dark-mode .sidebar .plan-line span{background:#a9d9b0}
+.app.dark-mode .sidebar .avatar{background:rgba(255,255,255,.2);color:#fff}
+.app.dark-mode .settings-form input,.app.dark-mode .settings-form select{background:#1c211c;border-color:rgba(184,201,185,.18);color:#edf2ed;box-shadow:inset 0 1px rgba(238,246,238,.035)}
+.app.dark-mode .settings-form input::placeholder{color:#aab4ab}
+.app.dark-mode .settings-form input:focus,.app.dark-mode .settings-form select:focus{border-color:rgba(123,178,128,.5);box-shadow:0 0 0 3px rgba(89,151,95,.13)}
+.app.dark-mode .settings-form select option{background:#1c211c;color:#edf2ed}
+.app.dark-mode .settings-form .pay-button{background:linear-gradient(135deg,#3d8248,#2b6537);border-color:rgba(151,204,154,.2);color:#fff;box-shadow:0 7px 18px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.1)}
+.app.dark-mode .history-transaction>header{background:rgba(255,255,255,.035);border-color:rgba(184,201,185,.12)}
+.app.dark-mode .history-transaction>footer{background:rgba(255,255,255,.035);border-color:rgba(184,201,185,.12)}
+.app.dark-mode .history-transaction>footer .history-transaction-total{border-color:rgba(184,201,185,.16)}
+.app.dark-mode .history-transaction>footer .history-transaction-total b{color:#a9d9b0}
+.app.dark-mode .history-day-row{background:rgba(34,39,34,.94);border-color:rgba(184,201,185,.14);color:#d7dfd8}
+.app.dark-mode .history-day-row.is-closed{background:linear-gradient(145deg,rgba(38,54,40,.96),rgba(29,39,30,.96));border-color:rgba(126,182,132,.24);color:#e5eee6}
+.app.dark-mode .history-day-row.is-closed:hover,.app.dark-mode .history-day-row.is-selected{background:rgba(76,125,81,.22);border-color:rgba(143,194,149,.36)}
+.app.dark-mode .history-day-revenue{color:#dce9dd}
+.app.dark-mode .history-day-difference{color:#b5d9b9}
+.app.dark-mode .history-day-difference.negative{color:#ff9ca4}
+.app.dark-mode .history-day-row>svg{color:#a9d9b0}
+.login-page{background:radial-gradient(ellipse at top,rgba(206,231,212,.48),transparent 48%),linear-gradient(135deg,#f7faf6,#eef5ef 62%,#f8faf7)}
+.login-card .pay-button{background:linear-gradient(135deg,#34844d,#21663b);border-color:rgba(42,111,59,.24);color:#fff;box-shadow:0 6px 16px rgba(39,106,56,.18)}
+.login-card .pay-button:hover{background:linear-gradient(135deg,#3c9658,#267445)}
+.login-card input{background:rgba(255,255,255,.88);border-color:rgba(77,132,91,.2);color:#183a2b;outline-color:#4e925a}
+.login-card input:focus{border-color:rgba(56,132,74,.55);box-shadow:0 0 0 3px rgba(65,145,82,.11)}
