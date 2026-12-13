@@ -479,8 +479,10 @@ function App() {
 
   useLayoutEffect(() => {
     const pageColor = darkMode ? '#101411' : '#f4f8f3';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pageColor);
-    document.documentElement.style.backgroundColor = pageColor;
+    const mobileHeaderColor = window.matchMedia('(max-width: 760px)').matches;
+    const browserColor = mobileHeaderColor ? '#194d32' : pageColor;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', browserColor);
+    document.documentElement.style.backgroundColor = browserColor;
     document.documentElement.style.colorScheme = darkMode ? 'dark' : 'light';
     document.body.style.background = pageColor;
   }, [darkMode]);
