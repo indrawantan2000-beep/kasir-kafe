@@ -23,8 +23,58 @@ function openReceiptWindow() {
   try { return window.open('', '_blank', 'popup,width=420,height=720'); }
   catch { return null; }
 }
+function makeReceiptText(order) {
+  const width = 32;
+  const rule = '-'.repeat(width);
+  const line = (label, value) => {
+    const right = String(value);
+    const left = String(label);
+    return `${left.slice(0, Math.max(0, width - right.length - 1))}${' '.repeat(Math.max(1, width - left.length - right.length))}${right}`;
+  };
+  const type = order.order_type === 'dine_in'
+    ? (isMahjongOrder(order) ? `Mahjong ${tableDisplayName(order.table_number)}` : `Dine in ${tableDisplayName(order.table_number)}`)
+    : 'Take away';
+  const payment = order.payment_method === 'cash' ? 'Tunai' : order.payment_method === 'qris' ? 'QRIS' : 'Kartu debit';
+  const date = new Date(order.paid_at || order.created_at || Date.now()).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
+  const items = (Array.isArray(order.items) ? order.items : []).flatMap(item => {
+    const quantity = Number(item.quantity || 1);
+    const itemName = displayOrderItemName(item);
+    const detail = isMahjongRentalItem(item) ? `${quantity} jam` : `${quantity} x ${money(item.unit_price)}`;
+    const amount = Number(item.subtotal ?? Number(item.unit_price || 0) * quantity);
+    return [itemName, line(detail, money(amount))];
+  });
+  const number = order.order_number || String(order.id || '').slice(0, 8);
+  return [
+    '            FOURFUN',
+    '   MAHJONG - CAFE - SOCIAL',
+    rule,
+    `Transaksi #${number}`,
+    type,
+    date,
+    rule,
+    ...items,
+    rule,
+    line('Subtotal', money(order.subtotal)),
+    line('Pajak', money(order.tax)),
+    line('Pembayaran', payment),
+    rule,
+    line('TOTAL', money(order.total)),
+    '',
+    '     Terima kasih telah berkunjung!',
+    '\n\n'
+  ].join('\n');
+}
+function printViaRawBt(printWindow, order) {
+  if (!printWindow || printWindow.closed || !/android/i.test(navigator.userAgent)) return false;
+  const bytes = new TextEncoder().encode(makeReceiptText(order));
+  const binary = Array.from(bytes, byte => String.fromCharCode(byte)).join('');
+  const encoded = btoa(binary);
+  printWindow.location.href = `rawbt:base64,${encoded}`;
+  return true;
+}
 function printReceiptInWindow(printWindow, order) {
   if (!printWindow || printWindow.closed) return false;
+  if (printViaRawBt(printWindow, order)) return true;
   const items = Array.isArray(order.items) ? order.items : [];
   const itemRows = items.map(item => {
     const quantity = Number(item.quantity || 1);
@@ -38,7 +88,7 @@ function printReceiptInWindow(printWindow, order) {
   const payment = order.payment_method === 'cash' ? 'Tunai' : order.payment_method === 'qris' ? 'QRIS' : 'Kartu debit';
   const date = new Date(order.paid_at || order.created_at || Date.now()).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
   const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Struk #${receiptEscape(order.order_number || String(order.id || '').slice(0, 8))}</title><style>
-    @page{size:80mm auto;margin:4mm}*{box-sizing:border-box}body{width:72mm;margin:0 auto;padding:4mm 0;color:#17231a;font:12px Arial,sans-serif}.brand{text-align:center;padding-bottom:12px;border-bottom:1px dashed #788278}.brand b{font-size:18px;letter-spacing:1px}.brand p{margin:4px 0 0;font-size:10px;letter-spacing:1.5px}.meta{padding:10px 0;border-bottom:1px dashed #788278;line-height:1.6}.meta div{display:flex;justify-content:space-between;gap:8px}.items{padding:5px 0;border-bottom:1px dashed #788278}.item{display:flex;justify-content:space-between;gap:8px;padding:6px 0}.item>div{display:grid;gap:3px}.item small{font-size:10px;color:#566158}.item strong,.totals b{white-space:nowrap}.totals{padding:8px 0;border-bottom:1px dashed #788278}.totals div{display:flex;justify-content:space-between;padding:4px 0}.totals .grand{margin-top:4px;padding-top:8px;border-top:1px solid #aeb6ae;font-size:15px;font-weight:bold}.thanks{text-align:center;padding-top:12px;font-size:10px}@media screen{body{margin:16px auto;padding:12px;background:#fff;box-shadow:0 2px 16px #0002}}
+    @page{size:58mm auto;margin:0}*{box-sizing:border-box}body{width:48mm;margin:0 auto;padding:2mm 0;color:#17231a;font:12px Arial,sans-serif}.brand{text-align:center;padding-bottom:12px;border-bottom:1px dashed #788278}.brand b{font-size:18px;letter-spacing:1px}.brand p{margin:4px 0 0;font-size:10px;letter-spacing:1.5px}.meta{padding:10px 0;border-bottom:1px dashed #788278;line-height:1.6}.meta div{display:flex;justify-content:space-between;gap:8px}.items{padding:5px 0;border-bottom:1px dashed #788278}.item{display:flex;justify-content:space-between;gap:8px;padding:6px 0}.item>div{display:grid;gap:3px}.item small{font-size:10px;color:#566158}.item strong,.totals b{white-space:nowrap}.totals{padding:8px 0;border-bottom:1px dashed #788278}.totals div{display:flex;justify-content:space-between;padding:4px 0}.totals .grand{margin-top:4px;padding-top:8px;border-top:1px solid #aeb6ae;font-size:15px;font-weight:bold}.thanks{text-align:center;padding-top:12px;font-size:10px}@media screen{body{margin:16px auto;padding:12px;background:#fff;box-shadow:0 2px 16px #0002}}
     </style></head><body><header class="brand"><b>FOURFUN</b><p>MAHJONG · CAFE · SOCIAL</p></header><section class="meta"><div><span>Transaksi</span><b>#${receiptEscape(order.order_number || String(order.id || '').slice(0, 8))}</b></div><div><span>Jenis</span><span>${receiptEscape(orderType)}</span></div><div><span>Waktu</span><span>${receiptEscape(date)}</span></div></section><section class="items">${itemRows || '<small>Rincian item tidak tersedia.</small>'}</section><section class="totals"><div><span>Subtotal</span><b>${receiptEscape(money(order.subtotal))}</b></div><div><span>Pajak</span><b>${receiptEscape(money(order.tax))}</b></div><div><span>Pembayaran</span><b>${receiptEscape(payment)}</b></div><div class="grand"><span>Total</span><b>${receiptEscape(money(order.total))}</b></div></section><footer class="thanks">Terima kasih telah berkunjung!<br>FOURFUN Mahjong · Cafe · Social</footer><script>window.addEventListener('load',()=>setTimeout(()=>{window.focus();window.print()},350));window.addEventListener('afterprint',()=>setTimeout(()=>window.close(),250));</script></body></html>`;
   printWindow.document.open();
   printWindow.document.write(html);
