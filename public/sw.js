@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fourfun-shell-v2';
+const CACHE_NAME = 'fourfun-shell-v3';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/icon-180.png', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', event => {
