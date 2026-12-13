@@ -24,47 +24,6 @@ function openReceiptWindow() {
   try { return window.open('', '_blank', 'popup,width=420,height=720'); }
   catch { return null; }
 }
-function makeReceiptText(order) {
-  const width = 32;
-  const rule = '-'.repeat(width);
-  const line = (label, value) => {
-    const right = String(value);
-    const left = String(label);
-    return `${left.slice(0, Math.max(0, width - right.length - 1))}${' '.repeat(Math.max(1, width - left.length - right.length))}${right}`;
-  };
-  const type = order.order_type === 'dine_in'
-    ? (isMahjongOrder(order) ? `Mahjong ${tableDisplayName(order.table_number)}` : `Dine in ${tableDisplayName(order.table_number)}`)
-    : 'Take away';
-  const payment = order.payment_method === 'cash' ? 'Tunai' : order.payment_method === 'qris' ? 'QRIS' : 'Kartu debit';
-  const date = new Date(order.paid_at || order.created_at || Date.now()).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
-  const items = (Array.isArray(order.items) ? order.items : []).flatMap(item => {
-    const quantity = Number(item.quantity || 1);
-    const itemName = displayOrderItemName(item);
-    const detail = isMahjongRentalItem(item) ? `${quantity} jam` : `${quantity} x ${money(item.unit_price)}`;
-    const amount = Number(item.subtotal ?? Number(item.unit_price || 0) * quantity);
-    return [itemName, line(detail, money(amount))];
-  });
-  const number = order.order_number || String(order.id || '').slice(0, 8);
-  return [
-    '            FOURFUN',
-    '   MAHJONG - CAFE - SOCIAL',
-    rule,
-    `Transaksi #${number}`,
-    type,
-    date,
-    rule,
-    ...items,
-    rule,
-    line('Subtotal', money(order.subtotal)),
-    line('Pajak', money(order.tax)),
-    line('Pembayaran', payment),
-    rule,
-    line('TOTAL', money(order.total)),
-    '',
-    '     Terima kasih telah berkunjung!',
-    '\n\n'
-  ].join('\n');
-}
 const receiptBluetoothServices = [
   '000018f0-0000-1000-8000-00805f9b34fb',
   'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
@@ -112,10 +71,8 @@ function encodeThermalReceipt(order, logoBytes = []) {
   const date = new Date(order.paid_at || order.created_at || Date.now()).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
 
   command(27, 64);
+  command(27, 97, 1);
   if (logoBytes.length) { command(...logoBytes); lineBreak(); }
-  command(27, 97, 1, 27, 69, 1, 29, 33, 0x11); centered('FOURFUN');
-  command(29, 33, 0, 27, 69, 0); centered('MAHJONG - CAFE - SOCIAL');
-  centered('');
   command(27, 97, 0);
   rule('=');
   row('Transaksi', `#${orderNumber}`);
@@ -141,7 +98,6 @@ function encodeThermalReceipt(order, logoBytes = []) {
   rule('=');
   command(27, 97, 1);
   centered('Terima kasih telah berkunjung!');
-  centered('FOURFUN Mahjong Cafe');
   command(27, 97, 0, 10, 10, 10, 10, 29, 86, 66, 0);
   return new Uint8Array(bytes);
 }
