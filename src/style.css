@@ -659,6 +659,7 @@
 @keyframes refresh-logo-shine{0%{transform:translateX(-125%) skewX(-22deg)}100%{transform:translateX(125%) skewX(-22deg)}}
 @media(prefers-reduced-motion:reduce){.refresh-page,.refresh-logo-wrap,.refresh-logo-wrap img,.refresh-logo-wrap>span{animation:none}.refresh-logo-wrap>span{display:none}}
 @media(max-width:760px){
+  html,body{background-color:#194d32}
   .app .topbar,.app.dark-mode .topbar,.app.dashboard-mode .topbar{background:#194d32;border-color:rgba(224,242,228,.2);color:#f2f8f3;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%)}
   .app .topbar .breadcrumbs,.app.dark-mode .topbar .breadcrumbs,.app .topbar .breadcrumbs b,.app.dark-mode .topbar .breadcrumbs b{color:#f2f8f3}
   .app .topbar .breadcrumbs span,.app.dark-mode .topbar .breadcrumbs span{color:rgba(230,243,233,.7)}

@@ -484,7 +484,7 @@ function App() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', browserColor);
     document.documentElement.style.backgroundColor = browserColor;
     document.documentElement.style.colorScheme = darkMode ? 'dark' : 'light';
-    document.body.style.background = pageColor;
+    document.body.style.background = browserColor;
   }, [darkMode]);
 
   useEffect(() => {
