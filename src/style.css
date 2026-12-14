@@ -775,3 +775,19 @@
 .session-actions-menu button:hover{background:rgba(185,61,61,.08)}
 .session-actions-menu button:disabled{opacity:.6;cursor:wait}
 .app.dark-mode .session-actions-menu{border-color:rgba(180,205,185,.18);background:rgba(25,35,29,.97)}
+
+.cancel-session-modal{width:min(420px,100%);padding:24px}
+.cancel-session-modal h2{margin:7px 0;color:#244a34;font:700 20px Manrope}
+.cancel-session-modal>p{margin:0;color:#6f7f73;font-size:12px;line-height:1.6}
+.cancel-session-items{display:grid;gap:5px;margin-top:14px;padding:11px;border:1px solid rgba(73,127,84,.16);border-radius:8px;background:rgba(68,135,82,.06);font-size:11px}
+.cancel-session-items>b{color:#355b3d}
+.cancel-session-items>span{color:#647467;line-height:1.5}
+.cancel-session-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.cancel-session-actions>button{min-height:40px;padding:0 16px;border-radius:7px;font:700 11px 'DM Sans',sans-serif}
+.cancel-session-actions>button:first-child{border:1px solid rgba(87,116,93,.25);background:rgba(255,255,255,.7);color:#536a57}
+.cancel-session-actions>.pay-button{background:linear-gradient(135deg,#b84747,#973333);box-shadow:0 5px 14px rgba(150,49,49,.16)}
+.app.dark-mode .cancel-session-modal h2{color:#e5efe7}
+.app.dark-mode .cancel-session-modal>p,.app.dark-mode .cancel-session-items>span{color:#b7c7b9}
+.app.dark-mode .cancel-session-items{border-color:rgba(164,203,171,.16);background:rgba(255,255,255,.04)}
+.app.dark-mode .cancel-session-actions>button:first-child{border-color:rgba(180,205,185,.2);background:rgba(255,255,255,.05);color:#d5e4d7}
+@media(max-width:560px){.cancel-session-modal{padding:20px}.cancel-session-actions{display:grid;grid-template-columns:1fr 1fr}.cancel-session-actions>button{width:100%;padding:0 10px}}
