@@ -716,6 +716,9 @@
 .activity-log-search{display:flex;align-items:center;gap:9px;width:min(100%,460px);min-height:42px;padding:0 12px;border:1px solid rgba(77,132,91,.2);border-radius:10px;background:rgba(255,255,255,.72);color:#6b8295}
 .activity-log-search input{width:100%;border:0;outline:0;background:transparent;color:#203e5b;font:inherit;font-size:12px}
 .activity-log-list{display:grid;gap:9px}
+.activity-load-more{display:block;min-height:40px;margin:2px auto 0;padding:0 18px;border:1px solid rgba(77,132,91,.24);border-radius:10px;background:rgba(255,255,255,.72);color:#286c40;font-size:11px;font-weight:700;cursor:pointer}
+.activity-load-more:disabled{opacity:.6;cursor:wait}
+.app.dark-mode .activity-load-more{border-color:rgba(190,205,190,.16);background:rgba(255,255,255,.05);color:#b6ddb9}
 .activity-log-entry{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;padding:14px;border:1px solid rgba(77,132,91,.17);border-radius:13px;background:rgba(255,255,255,.66);box-shadow:0 7px 22px rgba(20,51,79,.045)}
 .activity-log-action{display:flex;align-items:flex-start;gap:7px;padding-top:2px;color:#327849;font-size:11px;font-weight:700}
 .activity-log-action.action-delete{color:#c34f4f}

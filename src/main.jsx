@@ -427,6 +427,10 @@ function HistoryPage({ isAdmin }) {
 function ActivityLogPage() {
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [displayLimit, setDisplayLimit] = useState(10);
+  const [offset, setOffset] = useState(0);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
 
@@ -434,19 +438,43 @@ function ActivityLogPage() {
     if (!supabase) { setError('Koneksi Supabase belum tersedia.'); setLoading(false); return; }
     setLoading(true);
     setError('');
-    const { data, error: queryError } = await supabase.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(500);
+    const { data, error: queryError } = await supabase.from('activity_logs').select('*').order('created_at', { ascending: false }).range(0, 49);
     if (queryError) setError(`Log aktivitas gagal dimuat: ${queryError.message}`);
-    setEntries((data || []).filter(entry => {
+    setEntries(filterActivityEntries(data || []));
+    setOffset((data || []).length);
+    setHasMore((data || []).length === 50);
+    setDisplayLimit(10);
+    setLoading(false);
+  }
+
+  function filterActivityEntries(rows) {
+    return rows.filter(entry => {
       if (entry.table_name === 'products' && entry.action === 'UPDATE' && /^Stok .+ diubah:/.test(entry.summary)) return false;
       if (entry.table_name === 'mahjong_sessions' && entry.action !== 'INSERT' && !/ (ditutup|dibatalkan) · /.test(entry.summary)) return false;
       if (entry.table_name === 'orders' && entry.action === 'UPDATE') return false;
       return true;
-    }));
-    setLoading(false);
+    });
+  }
+
+  async function loadMoreEntries() {
+    if (!supabase || loadingMore) return;
+    if (!hasMore) { setDisplayLimit(current => current + 50); return; }
+    setLoadingMore(true);
+    const nextOffset = offset;
+    const { data, error: queryError } = await supabase.from('activity_logs').select('*').order('created_at', { ascending: false }).range(nextOffset, nextOffset + 49);
+    if (queryError) setError(`Log berikutnya gagal dimuat: ${queryError.message}`);
+    else {
+      setEntries(current => [...current, ...filterActivityEntries(data || [])]);
+      setOffset(nextOffset + (data || []).length);
+      setHasMore((data || []).length === 50);
+      setDisplayLimit(current => current + 50);
+    }
+    setLoadingMore(false);
   }
 
   useEffect(() => { loadEntries(); }, []);
   const visibleEntries = entries.filter(entry => `${entry.actor_name} ${entry.actor_role || ''} ${entry.summary}`.toLowerCase().includes(search.toLowerCase()));
+  const shownEntries = visibleEntries.slice(0, displayLimit);
   const actionLabel = entry => entry.table_name === 'orders' ? 'Pembelian' : entry.table_name === 'mahjong_sessions' ? (entry.action === 'INSERT' ? 'Sesi dimulai' : 'Sesi ditutup') : ({ INSERT: 'Ditambahkan', UPDATE: 'Diubah', DELETE: 'Dihapus' }[entry.action] || entry.action);
   const friendlySummary = entry => {
     if (entry.table_name !== 'orders' || !entry.details?.after) return entry.summary;
@@ -464,12 +492,12 @@ function ActivityLogPage() {
     <div className="activity-log-heading"><div><div className="eyebrow">AUDIT OPERASIONAL</div><h1>Log aktivitas</h1><p>Perubahan data utama, akun yang melakukannya, dan waktu kejadian.</p></div><button type="button" className="activity-log-refresh" onClick={loadEntries} disabled={loading}><RefreshCw size={15}/>{loading ? 'Memuat…' : 'Muat ulang'}</button></div>
     <label className="activity-log-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Cari aktivitas, nama akun, atau data…"/></label>
     {error && <div className="activity-log-notice">{error}. Pastikan <b>supabase/activity-logs.sql</b> sudah dijalankan di SQL Editor.</div>}
-    {loading ? <div className="data-empty">Memuat log aktivitas…</div> : visibleEntries.length ? <div className="activity-log-list">{visibleEntries.map(entry => <article className="activity-log-entry" key={entry.id}>
+    {loading ? <div className="data-empty">Memuat log aktivitas…</div> : visibleEntries.length ? <><div className="activity-log-list">{shownEntries.map(entry => <article className="activity-log-entry" key={entry.id}>
         <div className={`activity-log-action action-${String(entry.action).toLowerCase()}`}><History size={16}/><span>{actionLabel(entry)}</span></div>
         <div className="activity-log-content"><div className="activity-log-summary"><b>{friendlySummary(entry)}</b></div>
           <div className="activity-log-meta"><span className="activity-log-actor"><UserRound size={13}/>{entry.actor_name}{entry.actor_role ? ` · ${entry.actor_role}` : ''}</span><time dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Jakarta' })}</time></div>
         </div>
-      </article>)}</div> : <div className="data-empty">{entries.length ? 'Tidak ada aktivitas yang cocok dengan pencarian.' : 'Belum ada aktivitas yang tercatat.'}</div>}
+      </article>)}</div>{(hasMore || visibleEntries.length > displayLimit) && <button type="button" className="activity-load-more" onClick={loadMoreEntries} disabled={loadingMore}>{loadingMore ? 'Memuat…' : `Muat 50 lagi · ${shownEntries.length} dari ${visibleEntries.length}${hasMore ? '+' : ''}`}</button>}</> : <div className="data-empty">{entries.length ? 'Tidak ada aktivitas yang cocok dengan pencarian.' : 'Belum ada aktivitas yang tercatat.'}</div>}
   </section>;
 }
 
@@ -479,18 +507,34 @@ function InventoryPage({products,loading,onSaveStock,onLoadStockHistory}) {
   const [savingId,setSavingId]=useState(null);
   const [stockHistory,setStockHistory]=useState([]);
   const [historyLoading,setHistoryLoading]=useState(true);
+  const [historyLoadingMore,setHistoryLoadingMore]=useState(false);
+  const [historyHasMore,setHistoryHasMore]=useState(false);
+  const [historyDisplayLimit,setHistoryDisplayLimit]=useState(10);
+  const [historyOffset,setHistoryOffset]=useState(0);
   const [historyError,setHistoryError]=useState('');
   const visible=products.filter(product=>`${product.name} ${product.category||''}`.toLowerCase().includes(search.toLowerCase()));
   function currentStock(product){return drafts[product.id]??String(product.stock??0);}
   async function refreshHistory(){
-    const result=await onLoadStockHistory();
+    const result=await onLoadStockHistory(0,49);
     setStockHistory(result.data||[]);
+    setHistoryOffset((result.data||[]).length);
+    setHistoryHasMore((result.data||[]).length===50);
+    setHistoryDisplayLimit(10);
     setHistoryError(result.error?`Riwayat stok gagal dimuat: ${result.error.message}`:'');
     setHistoryLoading(false);
   }
-  useEffect(()=>{let active=true;onLoadStockHistory().then(result=>{if(!active)return;setStockHistory(result.data||[]);setHistoryError(result.error?`Riwayat stok gagal dimuat: ${result.error.message}`:'');setHistoryLoading(false);}).catch(error=>{if(!active)return;setHistoryError(`Riwayat stok gagal dimuat: ${error.message}`);setHistoryLoading(false);});return()=>{active=false};},[]);
+  async function loadMoreStockHistory(){
+    if(historyLoadingMore)return;
+    if(!historyHasMore){setHistoryDisplayLimit(current=>current+50);return;}
+    setHistoryLoadingMore(true);
+    const result=await onLoadStockHistory(historyOffset,historyOffset+49);
+    if(result.error)setHistoryError(`Riwayat stok gagal dimuat: ${result.error.message}`);
+    else{const rows=result.data||[];setStockHistory(current=>[...current,...rows]);setHistoryOffset(current=>current+rows.length);setHistoryHasMore(rows.length===50);setHistoryDisplayLimit(current=>current+50);}
+    setHistoryLoadingMore(false);
+  }
+  useEffect(()=>{let active=true;onLoadStockHistory(0,49).then(result=>{if(!active)return;const rows=result.data||[];setStockHistory(rows);setHistoryOffset(rows.length);setHistoryHasMore(rows.length===50);setHistoryError(result.error?`Riwayat stok gagal dimuat: ${result.error.message}`:'');setHistoryLoading(false);}).catch(error=>{if(!active)return;setHistoryError(`Riwayat stok gagal dimuat: ${error.message}`);setHistoryLoading(false);});return()=>{active=false};},[]);
   async function save(product){const value=Math.max(0,Math.floor(Number(currentStock(product))||0));setSavingId(product.id);const saved=await onSaveStock(product,value);setSavingId(null);if(saved){setDrafts(current=>{const next={...current};delete next[product.id];return next;});await refreshHistory();}}
-  return <section className="inventory-page"><div className="inventory-heading"><div><div className="eyebrow">PENGELOLAAN PERSEDIAAN</div><h1>Inventory</h1><p>Atur jumlah stok menu yang tersedia di kafe.</p></div><div className="inventory-count"><Boxes size={18}/><b>{products.length} produk</b></div></div><label className="inventory-search"><Search size={17}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Cari nama produk..."/></label>{loading?<div className="data-empty">Memuat produk...</div>:visible.length?<div className="inventory-list">{visible.map(product=>{const value=currentStock(product);return <article className="inventory-row" key={product.id}><div className="inventory-product-image">{product.image_url?<img src={product.image_url} alt=""/>:<span>☕</span>}</div><div className="inventory-product-name"><b>{product.name}</b><small>{product.category||'Tanpa kategori'} · {product.is_available?'Aktif':'Nonaktif'}</small></div><div className={`stock-state ${Number(value)<=5?'stock-low':''}`}>{Number(value)<=5?'Stok menipis':'Stok tersedia'}</div><div className="stock-controls"><button aria-label={`Kurangi stok ${product.name}`} onClick={()=>setDrafts(current=>({...current,[product.id]:String(Math.max(0,(Number(currentStock(product))||0)-1))}))}>−</button><input aria-label={`Jumlah stok ${product.name}`} type="number" min="0" step="1" value={value} onChange={event=>setDrafts(current=>({...current,[product.id]:event.target.value}))}/><button aria-label={`Tambah stok ${product.name}`} onClick={()=>setDrafts(current=>({...current,[product.id]:String((Number(currentStock(product))||0)+1)}))}>+</button></div><button className="stock-save" disabled={savingId===product.id||Number(value)===Number(product.stock)} onClick={()=>save(product)}>{savingId===product.id?'Menyimpan...':'Simpan'}</button></article>})}</div>:<div className="data-empty">Produk tidak ditemukan.</div>}<section className="stock-history"><header><div><h2>Riwayat penambahan stok</h2><p>Catatan stok yang ditambahkan beserta akun dan waktunya.</p></div><span>{stockHistory.length} aktivitas</span></header>{historyLoading?<div className="stock-history-empty">Memuat riwayat stok...</div>:historyError?<div className="stock-history-empty">{historyError}. Jalankan <b>supabase/stock-restock-history.sql</b> di SQL Editor.</div>:stockHistory.length?<div className="stock-history-list">{stockHistory.map(entry=><article className="stock-history-row" key={entry.id}><div className="stock-history-product"><b>{entry.product_name}</b><small>Stok {entry.previous_stock} → {entry.new_stock}</small></div><span className="stock-history-quantity">+{entry.quantity_added}</span><div className="stock-history-actor"><b>{entry.actor_name}</b><small>{new Date(entry.created_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'})}</small></div></article>)}</div>:<div className="stock-history-empty">Belum ada penambahan stok.</div>}</section></section>;
+  return <section className="inventory-page"><div className="inventory-heading"><div><div className="eyebrow">PENGELOLAAN PERSEDIAAN</div><h1>Inventory</h1><p>Atur jumlah stok menu yang tersedia di kafe.</p></div><div className="inventory-count"><Boxes size={18}/><b>{products.length} produk</b></div></div><label className="inventory-search"><Search size={17}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Cari nama produk..."/></label>{loading?<div className="data-empty">Memuat produk...</div>:visible.length?<div className="inventory-list">{visible.map(product=>{const value=currentStock(product);return <article className="inventory-row" key={product.id}><div className="inventory-product-image">{product.image_url?<img src={product.image_url} alt=""/>:<span>☕</span>}</div><div className="inventory-product-name"><b>{product.name}</b><small>{product.category||'Tanpa kategori'} · {product.is_available?'Aktif':'Nonaktif'}</small></div><div className={`stock-state ${Number(value)<=5?'stock-low':''}`}>{Number(value)<=5?'Stok menipis':'Stok tersedia'}</div><div className="stock-controls"><button aria-label={`Kurangi stok ${product.name}`} onClick={()=>setDrafts(current=>({...current,[product.id]:String(Math.max(0,(Number(currentStock(product))||0)-1))}))}>−</button><input aria-label={`Jumlah stok ${product.name}`} type="number" min="0" step="1" value={value} onChange={event=>setDrafts(current=>({...current,[product.id]:event.target.value}))}/><button aria-label={`Tambah stok ${product.name}`} onClick={()=>setDrafts(current=>({...current,[product.id]:String((Number(currentStock(product))||0)+1)}))}>+</button></div><button className="stock-save" disabled={savingId===product.id||Number(value)===Number(product.stock)} onClick={()=>save(product)}>{savingId===product.id?'Menyimpan...':'Simpan'}</button></article>})}</div>:<div className="data-empty">Produk tidak ditemukan.</div>}<section className="stock-history"><header><div><h2>Riwayat penambahan stok</h2><p>Catatan stok yang ditambahkan beserta akun dan waktunya.</p></div><span>{stockHistory.length} aktivitas</span></header>{historyLoading?<div className="stock-history-empty">Memuat riwayat stok...</div>:historyError?<div className="stock-history-empty">{historyError}. Jalankan <b>supabase/stock-restock-history.sql</b> di SQL Editor.</div>:stockHistory.length?<><div className="stock-history-list">{stockHistory.slice(0,historyDisplayLimit).map(entry=><article className="stock-history-row" key={entry.id}><div className="stock-history-product"><b>{entry.product_name}</b><small>Stok {entry.previous_stock} → {entry.new_stock}</small></div><span className="stock-history-quantity">+{entry.quantity_added}</span><div className="stock-history-actor"><b>{entry.actor_name}</b><small>{new Date(entry.created_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'})}</small></div></article>)}</div>{(historyHasMore||stockHistory.length>historyDisplayLimit)&&<button type="button" className="activity-load-more" onClick={loadMoreStockHistory} disabled={historyLoadingMore}>{historyLoadingMore?"Memuat…":`Muat 50 lagi · ${Math.min(historyDisplayLimit,stockHistory.length)} dari ${stockHistory.length}${historyHasMore?"+":""}`}</button>}</>:<div className="stock-history-empty">Belum ada penambahan stok.</div>}</section></section>;
 }
 function SettingsPage({profile,isAdmin,bootstrapEligible,onBootstrap,onChangePassword,onCreateAccount,onListAccounts,onLogout,onInstallApp,onConnectPrinter,printerStatus,printerMessage}) {
   const [currentPassword,setCurrentPassword]=useState('');
@@ -1091,9 +1135,9 @@ function App() {
     return true;
   }
 
-  async function loadStockHistory() {
+  async function loadStockHistory(from = 0, to = 49) {
     if (!supabase) return { data: [], error: new Error('Supabase belum tersambung.') };
-    return await supabase.from('stock_restock_history').select('id,product_name,previous_stock,new_stock,quantity_added,actor_name,created_at').order('created_at', { ascending: false }).limit(100);
+    return await supabase.from('stock_restock_history').select('id,product_name,previous_stock,new_stock,quantity_added,actor_name,created_at').order('created_at', { ascending: false }).range(from, to);
   }
 
   async function printReceiptForOrder(order) {
