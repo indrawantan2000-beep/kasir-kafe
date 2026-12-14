@@ -837,3 +837,11 @@
 .app.dark-mode .daily-revenue-scroll{scrollbar-color:rgba(160,190,164,.5) rgba(160,190,164,.1)}
 .app.dark-mode .daily-revenue-scroll::-webkit-scrollbar-track{background:rgba(160,190,164,.1)}
 .app.dark-mode .daily-revenue-scroll::-webkit-scrollbar-thumb{background:rgba(160,190,164,.5)}
+.daily-revenue-card,.peak-hours-card{display:flex;height:220px;min-height:220px;flex-direction:column}
+.daily-revenue-card>header,.peak-hours-card>header{flex:0 0 43px}
+.daily-revenue-card>.daily-revenue-content,.peak-hours-card>.daily-revenue-content{flex:1 1 auto;min-height:0;max-height:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:rgba(105,133,110,.35) transparent}
+.daily-revenue-card>.daily-revenue-content::-webkit-scrollbar,.peak-hours-card>.daily-revenue-content::-webkit-scrollbar{width:5px}
+.daily-revenue-card>.daily-revenue-content::-webkit-scrollbar-thumb,.peak-hours-card>.daily-revenue-content::-webkit-scrollbar-thumb{border-radius:8px;background:rgba(105,133,110,.38)}
+.daily-revenue-scroll{touch-action:auto}
+.app.dark-mode .daily-revenue-card>.daily-revenue-content,.app.dark-mode .peak-hours-card>.daily-revenue-content{scrollbar-color:rgba(160,190,164,.45) transparent}
+.app.dark-mode .daily-revenue-card>.daily-revenue-content::-webkit-scrollbar-thumb,.app.dark-mode .peak-hours-card>.daily-revenue-content::-webkit-scrollbar-thumb{background:rgba(160,190,164,.5)}
