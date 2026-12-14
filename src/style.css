@@ -708,6 +708,8 @@
 @media(max-width:560px){.stock-history-row{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}.stock-history-actor{grid-column:1/-1;padding-top:7px;border-top:1px solid rgba(77,132,91,.12)}.app.dark-mode .stock-history-actor{border-color:rgba(184,201,185,.12)}}
 
 .activity-log-page{display:grid;gap:14px;max-width:1200px;margin:0 auto;padding-bottom:24px}
+.activity-period-range{margin:0;padding:9px 11px;box-shadow:none}
+.stock-history .activity-period-range{margin:0 0 12px}
 .activity-log-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
 .activity-log-heading h1{margin:5px 0;font:700 27px Manrope,sans-serif;color:#203e5b}
 .activity-log-heading p{margin:0;color:#77899a;font-size:12px}
