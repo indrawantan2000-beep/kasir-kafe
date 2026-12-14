@@ -43,9 +43,25 @@ declare
   v_record_id text;
   v_summary text;
   v_label text;
+  v_location text;
+  v_products text;
+  v_rental_hours integer;
+  v_has_rental boolean;
 begin
   if tg_op <> 'INSERT' then v_old := to_jsonb(old); end if;
   if tg_op <> 'DELETE' then v_new := to_jsonb(new); end if;
+
+  -- Avoid technical noise: stock-only updates are automatic sale/restock bookkeeping;
+  -- session updates contain cart edits and completion details already summarized by the sale.
+  if tg_table_name = 'products' and tg_op = 'UPDATE'
+     and (v_old - array['stock', 'updated_at']) = (v_new - array['stock', 'updated_at']) then
+    return new;
+  end if;
+  if tg_table_name = 'mahjong_sessions' and tg_op <> 'INSERT' then
+    if tg_op = 'DELETE' then return old; end if;
+    return new;
+  end if;
+  if tg_table_name = 'orders' and tg_op = 'UPDATE' then return new; end if;
 
   select nullif(p.full_name, ''), p.role
     into v_actor_name, v_actor_role
@@ -81,16 +97,38 @@ begin
     v_details := jsonb_build_object('before', v_old - array['id', 'created_at', 'updated_at']);
   end if;
 
-  if tg_table_name = 'products' and tg_op = 'UPDATE' and v_old -> 'stock' is distinct from v_new -> 'stock' then
-    v_summary := format('Stok %s diubah: %s menjadi %s', v_label, coalesce(v_old ->> 'stock', '—'), coalesce(v_new ->> 'stock', '—'));
-  elsif tg_table_name = 'products' then
+  if tg_table_name = 'products' then
     v_summary := case tg_op when 'INSERT' then format('Menu %s ditambahkan', v_label) when 'UPDATE' then format('Menu %s diperbarui', v_label) else format('Menu %s dihapus', v_label) end;
+  elsif tg_table_name = 'orders' and tg_op = 'INSERT' then
+    select exists (
+      select 1 from jsonb_array_elements(coalesce(v_new -> 'items', '[]'::jsonb)) as sale_rows(item)
+      where coalesce(item ->> 'product_name', '') like 'Sewa Mahjong%'
+    ) into v_has_rental;
+    v_location := case
+      when v_new ->> 'order_type' = 'take_away' then 'Take away'
+      else 'Meja ' || case when coalesce((v_new ->> 'table_number')::integer, 0) >= 7 then 'VIP ' else 'Regular ' end || lpad(coalesce(v_new ->> 'table_number', '0'), 2, '0')
+    end;
+    select string_agg(format('%s × %s', coalesce(item ->> 'product_name', 'Menu'), coalesce(item ->> 'quantity', '1')), ', ' order by ordinal)
+      into v_products
+    from jsonb_array_elements(coalesce(v_new -> 'items', '[]'::jsonb)) with ordinality as sale_item(item, ordinal)
+    where coalesce(item ->> 'product_name', '') not like 'Sewa Mahjong%';
+    select coalesce(sum(coalesce((item ->> 'quantity')::integer, 1)), 1)
+      into v_rental_hours
+    from jsonb_array_elements(coalesce(v_new -> 'items', '[]'::jsonb)) as rental_rows(item)
+    where coalesce(item ->> 'product_name', '') like 'Sewa Mahjong%';
+    if v_products is not null then
+      v_summary := format('%s beli %s', v_location, v_products);
+    elsif v_has_rental then
+      v_summary := format('%s selesai sewa × %s jam', v_location, v_rental_hours);
+    else
+      v_summary := format('%s melakukan transaksi', v_location);
+    end if;
   elsif tg_table_name = 'orders' then
-    v_summary := case tg_op when 'INSERT' then format('Transaksi #%s dibuat', v_label) when 'UPDATE' then format('Transaksi #%s diperbarui', v_label) else format('Transaksi #%s dihapus', v_label) end;
+    v_summary := format('Transaksi #%s dihapus', v_label);
   elsif tg_table_name = 'mahjong_tables' then
     v_summary := case tg_op when 'INSERT' then format('Data %s ditambahkan', v_label) when 'UPDATE' then format('Tarif / data %s diperbarui', v_label) else format('Data %s dihapus', v_label) end;
   elsif tg_table_name = 'mahjong_sessions' then
-    v_summary := case tg_op when 'INSERT' then format('%s dimulai', v_label) when 'UPDATE' then format('%s diperbarui / diselesaikan', v_label) else format('%s dihapus', v_label) end;
+    v_summary := format('Sesi Mahjong %s dimulai', coalesce((select case when mt.table_number >= 7 then 'VIP ' else 'Regular ' end || lpad(mt.table_number::text, 2, '0') from public.mahjong_tables mt where mt.id::text = v_new ->> 'table_id'), ''));
   elsif tg_table_name = 'store_closings' then
     v_summary := case tg_op when 'INSERT' then format('Toko ditutup untuk %s', v_label) when 'UPDATE' then format('Data tutup toko %s diperbarui', v_label) else format('Data tutup toko %s dihapus', v_label) end;
   elsif tg_table_name = 'profiles' then

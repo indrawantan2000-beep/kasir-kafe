@@ -434,34 +434,42 @@ function ActivityLogPage() {
     if (!supabase) { setError('Koneksi Supabase belum tersedia.'); setLoading(false); return; }
     setLoading(true);
     setError('');
-    const { data, error: queryError } = await supabase.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(300);
+    const { data, error: queryError } = await supabase.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(500);
     if (queryError) setError(`Log aktivitas gagal dimuat: ${queryError.message}`);
-    setEntries(data || []);
+    setEntries((data || []).filter(entry => {
+      if (entry.table_name === 'products' && entry.action === 'UPDATE' && /^Stok .+ diubah:/.test(entry.summary)) return false;
+      if (entry.table_name === 'mahjong_sessions' && entry.action !== 'INSERT') return false;
+      if (entry.table_name === 'orders' && entry.action === 'UPDATE') return false;
+      return true;
+    }));
     setLoading(false);
   }
 
   useEffect(() => { loadEntries(); }, []);
-  const visibleEntries = entries.filter(entry => `${entry.actor_name} ${entry.actor_role || ''} ${entry.action} ${entry.table_name} ${entry.summary} ${entry.record_id}`.toLowerCase().includes(search.toLowerCase()));
-  const actionLabel = action => ({ INSERT: 'Ditambahkan', UPDATE: 'Diubah', DELETE: 'Dihapus' }[action] || action);
-  const tableLabel = table => ({ products: 'Produk / stok', orders: 'Transaksi', mahjong_tables: 'Meja Mahjong / tarif', mahjong_sessions: 'Sesi Mahjong', store_closings: 'Tutup toko', profiles: 'Akun staf' }[table] || table);
-  const formatValue = value => value == null ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value);
+  const visibleEntries = entries.filter(entry => `${entry.actor_name} ${entry.actor_role || ''} ${entry.summary}`.toLowerCase().includes(search.toLowerCase()));
+  const actionLabel = entry => entry.table_name === 'orders' ? 'Pembelian' : entry.table_name === 'mahjong_sessions' ? 'Sesi dimulai' : ({ INSERT: 'Ditambahkan', UPDATE: 'Diubah', DELETE: 'Dihapus' }[entry.action] || entry.action);
+  const friendlySummary = entry => {
+    if (entry.table_name !== 'orders' || !entry.details?.after) return entry.summary;
+    const order = entry.details.after;
+    const items = Array.isArray(order.items) ? order.items : [];
+    const mahjongRental = items.find(item => String(item.product_name || '').startsWith('Sewa Mahjong'));
+    const tableLabel = order.table_number ? `${Number(order.table_number) >= 7 ? 'VIP' : 'Regular'} ${String(order.table_number).padStart(2, '0')}` : '';
+    const location = order.order_type === 'take_away' ? 'Take away' : `Meja ${tableLabel}`;
+    const soldItems = items.filter(item => !String(item.product_name || '').startsWith('Sewa Mahjong'));
+    if (soldItems.length) return `${location} beli ${soldItems.map(item => `${item.product_name || 'Menu'} × ${item.quantity || 1}`).join(', ')}`;
+    return mahjongRental ? `${location} selesai sewa × ${mahjongRental.quantity || 1} jam` : entry.summary;
+  };
 
   return <section className="activity-log-page">
     <div className="activity-log-heading"><div><div className="eyebrow">AUDIT OPERASIONAL</div><h1>Log aktivitas</h1><p>Perubahan data utama, akun yang melakukannya, dan waktu kejadian.</p></div><button type="button" className="activity-log-refresh" onClick={loadEntries} disabled={loading}><RefreshCw size={15}/>{loading ? 'Memuat…' : 'Muat ulang'}</button></div>
     <label className="activity-log-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Cari aktivitas, nama akun, atau data…"/></label>
     {error && <div className="activity-log-notice">{error}. Pastikan <b>supabase/activity-logs.sql</b> sudah dijalankan di SQL Editor.</div>}
-    {loading ? <div className="data-empty">Memuat log aktivitas…</div> : visibleEntries.length ? <div className="activity-log-list">{visibleEntries.map(entry => {
-      const before = entry.details?.before && typeof entry.details.before === 'object' ? entry.details.before : {};
-      const after = entry.details?.after && typeof entry.details.after === 'object' ? entry.details.after : {};
-      const changes = Object.keys(entry.details?.changes || {});
-      return <article className="activity-log-entry" key={entry.id}>
-        <div className={`activity-log-action action-${String(entry.action).toLowerCase()}`}><History size={16}/><span>{actionLabel(entry.action)}</span></div>
-        <div className="activity-log-content"><div className="activity-log-summary"><b>{entry.summary}</b><span>{tableLabel(entry.table_name)}{entry.record_id ? ` · #${entry.record_id}` : ''}</span></div>
+    {loading ? <div className="data-empty">Memuat log aktivitas…</div> : visibleEntries.length ? <div className="activity-log-list">{visibleEntries.map(entry => <article className="activity-log-entry" key={entry.id}>
+        <div className={`activity-log-action action-${String(entry.action).toLowerCase()}`}><History size={16}/><span>{actionLabel(entry)}</span></div>
+        <div className="activity-log-content"><div className="activity-log-summary"><b>{friendlySummary(entry)}</b></div>
           <div className="activity-log-meta"><span className="activity-log-actor"><UserRound size={13}/>{entry.actor_name}{entry.actor_role ? ` · ${entry.actor_role}` : ''}</span><time dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Jakarta' })}</time></div>
-          {(entry.action === 'UPDATE' ? changes.length > 0 : Object.keys(before).length > 0 || Object.keys(after).length > 0) && <details className="activity-log-details"><summary>{entry.action === 'UPDATE' ? `Lihat ${changes.length || 'detail'} perubahan` : 'Lihat detail data'}</summary>{entry.action === 'UPDATE' ? <div className="activity-log-changes">{changes.map(key => <div key={key}><b>{key}</b><span>{formatValue(entry.details.changes[key]?.old)} <i>→</i> {formatValue(entry.details.changes[key]?.new)}</span></div>)}</div> : <div className="activity-log-changes">{Object.entries(entry.action === 'DELETE' ? before : after).filter(([key]) => !['id', 'created_at', 'updated_at'].includes(key)).map(([key, value]) => <div key={key}><b>{key}</b><span>{formatValue(value)}</span></div>)}</div>}</details>}
         </div>
-      </article>;
-    })}</div> : <div className="data-empty">{entries.length ? 'Tidak ada aktivitas yang cocok dengan pencarian.' : 'Belum ada aktivitas yang tercatat.'}</div>}
+      </article>)}</div> : <div className="data-empty">{entries.length ? 'Tidak ada aktivitas yang cocok dengan pencarian.' : 'Belum ada aktivitas yang tercatat.'}</div>}
   </section>;
 }
 
