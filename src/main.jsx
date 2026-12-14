@@ -438,7 +438,7 @@ function ActivityLogPage() {
     if (queryError) setError(`Log aktivitas gagal dimuat: ${queryError.message}`);
     setEntries((data || []).filter(entry => {
       if (entry.table_name === 'products' && entry.action === 'UPDATE' && /^Stok .+ diubah:/.test(entry.summary)) return false;
-      if (entry.table_name === 'mahjong_sessions' && entry.action !== 'INSERT') return false;
+      if (entry.table_name === 'mahjong_sessions' && entry.action !== 'INSERT' && !/ (ditutup|dibatalkan) · /.test(entry.summary)) return false;
       if (entry.table_name === 'orders' && entry.action === 'UPDATE') return false;
       return true;
     }));
@@ -447,7 +447,7 @@ function ActivityLogPage() {
 
   useEffect(() => { loadEntries(); }, []);
   const visibleEntries = entries.filter(entry => `${entry.actor_name} ${entry.actor_role || ''} ${entry.summary}`.toLowerCase().includes(search.toLowerCase()));
-  const actionLabel = entry => entry.table_name === 'orders' ? 'Pembelian' : entry.table_name === 'mahjong_sessions' ? 'Sesi dimulai' : ({ INSERT: 'Ditambahkan', UPDATE: 'Diubah', DELETE: 'Dihapus' }[entry.action] || entry.action);
+  const actionLabel = entry => entry.table_name === 'orders' ? 'Pembelian' : entry.table_name === 'mahjong_sessions' ? (entry.action === 'INSERT' ? 'Sesi dimulai' : 'Sesi ditutup') : ({ INSERT: 'Ditambahkan', UPDATE: 'Diubah', DELETE: 'Dihapus' }[entry.action] || entry.action);
   const friendlySummary = entry => {
     if (entry.table_name !== 'orders' || !entry.details?.after) return entry.summary;
     const order = entry.details.after;

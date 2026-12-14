@@ -47,18 +47,20 @@ declare
   v_products text;
   v_rental_hours integer;
   v_has_rental boolean;
+  v_duration_minutes integer;
 begin
   if tg_op <> 'INSERT' then v_old := to_jsonb(old); end if;
   if tg_op <> 'DELETE' then v_new := to_jsonb(new); end if;
 
   -- Avoid technical noise: stock-only updates are automatic sale/restock bookkeeping;
-  -- session updates contain cart edits and completion details already summarized by the sale.
+  -- session cart edits are noise; log only the final active-to-closed transition.
   if tg_table_name = 'products' and tg_op = 'UPDATE'
      and (v_old - array['stock', 'updated_at']) = (v_new - array['stock', 'updated_at']) then
     return new;
   end if;
-  if tg_table_name = 'mahjong_sessions' and tg_op <> 'INSERT' then
-    if tg_op = 'DELETE' then return old; end if;
+  if tg_table_name = 'mahjong_sessions' and tg_op = 'DELETE' then return old; end if;
+  if tg_table_name = 'mahjong_sessions' and tg_op = 'UPDATE'
+     and not (v_old ->> 'status' = 'active' and v_new ->> 'status' in ('completed', 'cancelled')) then
     return new;
   end if;
   if tg_table_name = 'orders' and tg_op = 'UPDATE' then return new; end if;
@@ -128,7 +130,14 @@ begin
   elsif tg_table_name = 'mahjong_tables' then
     v_summary := case tg_op when 'INSERT' then format('Data %s ditambahkan', v_label) when 'UPDATE' then format('Tarif / data %s diperbarui', v_label) else format('Data %s dihapus', v_label) end;
   elsif tg_table_name = 'mahjong_sessions' then
-    v_summary := format('Sesi Mahjong %s dimulai', coalesce((select case when mt.table_number >= 7 then 'VIP ' else 'Regular ' end || lpad(mt.table_number::text, 2, '0') from public.mahjong_tables mt where mt.id::text = v_new ->> 'table_id'), ''));
+    v_location := coalesce((select case when mt.table_number >= 7 then 'VIP ' else 'Regular ' end || lpad(mt.table_number::text, 2, '0') from public.mahjong_tables mt where mt.id::text = v_new ->> 'table_id'), '');
+    if tg_op = 'INSERT' then
+      v_summary := format('Sesi Mahjong %s dimulai', v_location);
+    else
+      v_duration_minutes := greatest(0, floor(extract(epoch from ((v_new ->> 'ended_at')::timestamptz - (v_new ->> 'started_at')::timestamptz)) / 60)::integer);
+      v_summary := format('Sesi Mahjong %s %s · %s', v_location, case when v_new ->> 'status' = 'completed' then 'ditutup' else 'dibatalkan' end,
+        case when v_duration_minutes >= 60 then format('%s jam %s menit', v_duration_minutes / 60, v_duration_minutes % 60) else format('%s menit', v_duration_minutes) end);
+    end if;
   elsif tg_table_name = 'store_closings' then
     v_summary := case tg_op when 'INSERT' then format('Toko ditutup untuk %s', v_label) when 'UPDATE' then format('Data tutup toko %s diperbarui', v_label) else format('Data tutup toko %s dihapus', v_label) end;
   elsif tg_table_name = 'profiles' then
