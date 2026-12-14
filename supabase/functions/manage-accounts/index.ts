@@ -87,6 +87,16 @@ Deno.serve(async (request) => {
       role: "owner",
     });
     if (error) return json({ error: "Hak Admin awal gagal disimpan." }, 500);
+    await admin.from("activity_logs").insert({
+      actor_id: caller.id,
+      actor_name: caller.user_metadata?.full_name || caller.email || "Admin",
+      actor_role: "owner",
+      action: "UPDATE",
+      table_name: "profiles",
+      record_id: caller.id,
+      summary: "Hak akses akun awal diaktifkan sebagai Admin",
+      details: { changes: { role: { old: null, new: "owner" } } },
+    });
     return json({ ok: true, role: "owner" });
   }
 
@@ -138,6 +148,16 @@ Deno.serve(async (request) => {
       await admin.auth.admin.deleteUser(created.user.id);
       return json({ error: "Akun Auth berhasil dibuat tetapi profilnya gagal disimpan; akun dibatalkan." }, 500);
     }
+    await admin.from("activity_logs").insert({
+      actor_id: caller.id,
+      actor_name: caller.user_metadata?.full_name || caller.email || "Admin",
+      actor_role: callerProfile?.role || "owner",
+      action: "INSERT",
+      table_name: "profiles",
+      record_id: created.user.id,
+      summary: `Akun staf ${fullName} dibuat`,
+      details: { after: { full_name: fullName, username, role } },
+    });
     return json({ account: { id: created.user.id, full_name: fullName, username, role } }, 201);
   }
 
