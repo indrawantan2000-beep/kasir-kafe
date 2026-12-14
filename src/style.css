@@ -827,3 +827,13 @@
 .app.dark-mode .daily-activity-detail>div{border-color:rgba(190,210,190,.14);background:rgba(255,255,255,.035)}
 .app.dark-mode .daily-activity-detail>div>span{color:#afc1b1}
 @media(max-width:560px){.daily-activity-detail{gap:5px}.daily-activity-detail>div{padding:6px}.daily-activity-detail>div>strong{font-size:8px}}
+.daily-revenue-scroll{display:block;width:100%;min-width:0;overflow-x:scroll;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(105,133,110,.42) rgba(105,133,110,.08)}
+.daily-revenue-chart{width:max-content;min-width:max-content;grid-auto-columns:18px;gap:4px}
+.daily-revenue-day{width:18px}
+.daily-revenue-stack{width:11px}
+.daily-revenue-scroll::-webkit-scrollbar{height:6px}
+.daily-revenue-scroll::-webkit-scrollbar-track{border-radius:8px;background:rgba(105,133,110,.08)}
+.daily-revenue-scroll::-webkit-scrollbar-thumb{border-radius:8px;background:rgba(105,133,110,.42)}
+.app.dark-mode .daily-revenue-scroll{scrollbar-color:rgba(160,190,164,.5) rgba(160,190,164,.1)}
+.app.dark-mode .daily-revenue-scroll::-webkit-scrollbar-track{background:rgba(160,190,164,.1)}
+.app.dark-mode .daily-revenue-scroll::-webkit-scrollbar-thumb{background:rgba(160,190,164,.5)}
