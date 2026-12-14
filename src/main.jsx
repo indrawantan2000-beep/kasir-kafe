@@ -19,11 +19,12 @@ function shiftDateKey(dateKey, days) {
   const [year, month, day] = dateKey.split('-').map(Number);
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }
-function jakartaPeriodBounds(period, selectedDate) {
+function jakartaPeriodBounds(period, selectedStartDate, selectedEndDate = selectedStartDate) {
   const today = jakartaDateKey();
-  const startDate = period === 'yesterday' ? shiftDateKey(today, -1) : period === 'thisMonth' ? `${today.slice(0, 7)}-01` : period === 'date' ? (selectedDate || today) : today;
-  const nextMonth = period === 'thisMonth' ? (() => { const [year, month] = today.slice(0, 7).split('-').map(Number); return month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`; })() : shiftDateKey(startDate, 1);
-  return { start: new Date(`${startDate}T00:00:00+07:00`).toISOString(), end: new Date(`${nextMonth}T00:00:00+07:00`).toISOString() };
+  const startDate = period === 'yesterday' ? shiftDateKey(today, -1) : period === 'thisMonth' ? `${today.slice(0, 7)}-01` : period === 'date' ? (selectedStartDate || today) : today;
+  const endDate = period === 'date' ? (selectedEndDate || selectedStartDate || today) : startDate;
+  const exclusiveEndDate = period === 'thisMonth' ? (() => { const [year, month] = today.slice(0, 7).split('-').map(Number); return month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`; })() : shiftDateKey(endDate, 1);
+  return { start: new Date(`${startDate}T00:00:00+07:00`).toISOString(), end: new Date(`${exclusiveEndDate}T00:00:00+07:00`).toISOString() };
 }
 const tableDisplayName = (number) => `${Number(number) >= 7 ? 'VIP' : 'Regular'} ${String(number || '').padStart(2, '0')}`;
 const displayOrderItemName = (item) => {
@@ -438,8 +439,8 @@ function HistoryPage({ isAdmin }) {
   </section>;
 }
 
-function ActivityPeriodFilter({ period, setPeriod, date, setDate }) {
-  return <div className="dashboard-range activity-period-range"><b>Periode</b><div className="dashboard-range-presets">{[['today', 'Today'], ['yesterday', 'Yesterday'], ['thisMonth', 'This month'], ['date', 'Pilih tanggal']].map(([key, label]) => <button type="button" key={key} className={period === key ? 'range-active' : ''} onClick={() => setPeriod(key)}>{label}</button>)}</div>{period === 'date' && <div className="dashboard-custom-range"><label>Tanggal<input type="date" value={date} onChange={event => setDate(event.target.value)}/></label></div>}</div>;
+function ActivityPeriodFilter({ period, setPeriod, startDate, setStartDate, endDate, setEndDate }) {
+  return <div className="dashboard-range activity-period-range"><b>Periode</b><div className="dashboard-range-presets">{[['today', 'Today'], ['yesterday', 'Yesterday'], ['thisMonth', 'This month'], ['date', 'Pilih tanggal']].map(([key, label]) => <button type="button" key={key} className={period === key ? 'range-active' : ''} onClick={() => setPeriod(key)}>{label}</button>)}</div>{period === 'date' && <div className="dashboard-custom-range"><label>Dari tanggal<input type="date" value={startDate} max={endDate || undefined} onChange={event => setStartDate(event.target.value)}/></label><label>Sampai tanggal<input type="date" value={endDate} min={startDate || undefined} onChange={event => setEndDate(event.target.value)}/></label></div>}</div>;
 }
 
 function ActivityLogPage() {
@@ -452,8 +453,9 @@ function ActivityLogPage() {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [period, setPeriod] = useState('today');
-  const [date, setDate] = useState(jakartaDateKey());
-  const bounds = jakartaPeriodBounds(period, date);
+  const [startDate, setStartDate] = useState(jakartaDateKey());
+  const [endDate, setEndDate] = useState(jakartaDateKey());
+  const bounds = jakartaPeriodBounds(period, startDate, endDate);
 
   async function loadEntries() {
     if (!supabase) { setError('Koneksi Supabase belum tersedia.'); setLoading(false); return; }
@@ -493,7 +495,7 @@ function ActivityLogPage() {
     setLoadingMore(false);
   }
 
-  useEffect(() => { loadEntries(); }, [period, date]);
+  useEffect(() => { loadEntries(); }, [period, startDate, endDate]);
   const visibleEntries = entries.filter(entry => `${entry.actor_name} ${entry.actor_role || ''} ${entry.summary}`.toLowerCase().includes(search.toLowerCase()));
   const shownEntries = visibleEntries.slice(0, displayLimit);
   const actionLabel = entry => entry.table_name === 'orders' ? 'Pembelian' : entry.table_name === 'mahjong_sessions' ? (entry.action === 'INSERT' ? 'Sesi dimulai' : 'Sesi ditutup') : ({ INSERT: 'Ditambahkan', UPDATE: 'Diubah', DELETE: 'Dihapus' }[entry.action] || entry.action);
@@ -511,7 +513,7 @@ function ActivityLogPage() {
 
   return <section className="activity-log-page">
     <div className="activity-log-heading"><div><div className="eyebrow">AUDIT OPERASIONAL</div><h1>Log aktivitas</h1><p>Perubahan data utama, akun yang melakukannya, dan waktu kejadian.</p></div><button type="button" className="activity-log-refresh" onClick={loadEntries} disabled={loading}><RefreshCw size={15}/>{loading ? 'Memuat…' : 'Muat ulang'}</button></div>
-    <ActivityPeriodFilter period={period} setPeriod={setPeriod} date={date} setDate={setDate}/>
+    <ActivityPeriodFilter period={period} setPeriod={setPeriod} startDate={startDate} setStartDate={setStartDate} endDate={endDate} setEndDate={setEndDate}/>
     <label className="activity-log-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Cari aktivitas, nama akun, atau data…"/></label>
     {error && <div className="activity-log-notice">{error}. Pastikan <b>supabase/activity-logs.sql</b> sudah dijalankan di SQL Editor.</div>}
     {loading ? <div className="data-empty">Memuat log aktivitas…</div> : visibleEntries.length ? <><div className="activity-log-list">{shownEntries.map(entry => <article className="activity-log-entry" key={entry.id}>
@@ -535,8 +537,9 @@ function InventoryPage({products,loading,onSaveStock,onLoadStockHistory}) {
   const [historyOffset,setHistoryOffset]=useState(0);
   const [historyError,setHistoryError]=useState('');
   const [historyPeriod,setHistoryPeriod]=useState('today');
-  const [historyDate,setHistoryDate]=useState(jakartaDateKey());
-  const historyBounds=jakartaPeriodBounds(historyPeriod,historyDate);
+  const [historyStartDate,setHistoryStartDate]=useState(jakartaDateKey());
+  const [historyEndDate,setHistoryEndDate]=useState(jakartaDateKey());
+  const historyBounds=jakartaPeriodBounds(historyPeriod,historyStartDate,historyEndDate);
   const visible=products.filter(product=>`${product.name} ${product.category||''}`.toLowerCase().includes(search.toLowerCase()));
   function currentStock(product){return drafts[product.id]??String(product.stock??0);}
   async function refreshHistory(){
@@ -557,9 +560,9 @@ function InventoryPage({products,loading,onSaveStock,onLoadStockHistory}) {
     else{const rows=result.data||[];setStockHistory(current=>[...current,...rows]);setHistoryOffset(current=>current+rows.length);setHistoryHasMore(rows.length===50);setHistoryDisplayLimit(current=>current+50);}
     setHistoryLoadingMore(false);
   }
-  useEffect(()=>{let active=true;setHistoryLoading(true);onLoadStockHistory(0,49,historyBounds.start,historyBounds.end).then(result=>{if(!active)return;const rows=result.data||[];setStockHistory(rows);setHistoryOffset(rows.length);setHistoryHasMore(rows.length===50);setHistoryDisplayLimit(10);setHistoryError(result.error?`Riwayat stok gagal dimuat: ${result.error.message}`:'');setHistoryLoading(false);}).catch(error=>{if(!active)return;setHistoryError(`Riwayat stok gagal dimuat: ${error.message}`);setHistoryLoading(false);});return()=>{active=false};},[historyPeriod,historyDate]);
+  useEffect(()=>{let active=true;setHistoryLoading(true);onLoadStockHistory(0,49,historyBounds.start,historyBounds.end).then(result=>{if(!active)return;const rows=result.data||[];setStockHistory(rows);setHistoryOffset(rows.length);setHistoryHasMore(rows.length===50);setHistoryDisplayLimit(10);setHistoryError(result.error?`Riwayat stok gagal dimuat: ${result.error.message}`:'');setHistoryLoading(false);}).catch(error=>{if(!active)return;setHistoryError(`Riwayat stok gagal dimuat: ${error.message}`);setHistoryLoading(false);});return()=>{active=false};},[historyPeriod,historyStartDate,historyEndDate]);
   async function save(product){const value=Math.max(0,Math.floor(Number(currentStock(product))||0));setSavingId(product.id);const saved=await onSaveStock(product,value);setSavingId(null);if(saved){setDrafts(current=>{const next={...current};delete next[product.id];return next;});await refreshHistory();}}
-  return <section className="inventory-page"><div className="inventory-heading"><div><div className="eyebrow">PENGELOLAAN PERSEDIAAN</div><h1>Inventory</h1><p>Atur jumlah stok menu yang tersedia di kafe.</p></div><div className="inventory-count"><Boxes size={18}/><b>{products.length} produk</b></div></div><label className="inventory-search"><Search size={17}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Cari nama produk..."/></label>{loading?<div className="data-empty">Memuat produk...</div>:visible.length?<div className="inventory-list">{visible.map(product=>{const value=currentStock(product);return <article className="inventory-row" key={product.id}><div className="inventory-product-image">{product.image_url?<img src={product.image_url} alt=""/>:<span>☕</span>}</div><div className="inventory-product-name"><b>{product.name}</b><small>{product.category||'Tanpa kategori'} · {product.is_available?'Aktif':'Nonaktif'}</small></div><div className={`stock-state ${Number(value)<=5?'stock-low':''}`}>{Number(value)<=5?'Stok menipis':'Stok tersedia'}</div><div className="stock-controls"><button aria-label={`Kurangi stok ${product.name}`} onClick={()=>setDrafts(current=>({...current,[product.id]:String(Math.max(0,(Number(currentStock(product))||0)-1))}))}>−</button><input aria-label={`Jumlah stok ${product.name}`} type="number" min="0" step="1" value={value} onChange={event=>setDrafts(current=>({...current,[product.id]:event.target.value}))}/><button aria-label={`Tambah stok ${product.name}`} onClick={()=>setDrafts(current=>({...current,[product.id]:String((Number(currentStock(product))||0)+1)}))}>+</button></div><button className="stock-save" disabled={savingId===product.id||Number(value)===Number(product.stock)} onClick={()=>save(product)}>{savingId===product.id?'Menyimpan...':'Simpan'}</button></article>})}</div>:<div className="data-empty">Produk tidak ditemukan.</div>}<section className="stock-history"><header><div><h2>Riwayat penambahan stok</h2><p>Catatan stok yang ditambahkan beserta akun dan waktunya.</p></div><span>{stockHistory.length} aktivitas dimuat</span></header><ActivityPeriodFilter period={historyPeriod} setPeriod={setHistoryPeriod} date={historyDate} setDate={setHistoryDate}/>{historyLoading?<div className="stock-history-empty">Memuat riwayat stok...</div>:historyError?<div className="stock-history-empty">{historyError}. Jalankan <b>supabase/stock-restock-history.sql</b> di SQL Editor.</div>:stockHistory.length?<><div className="stock-history-list">{stockHistory.slice(0,historyDisplayLimit).map(entry=><article className="stock-history-row" key={entry.id}><div className="stock-history-product"><b>{entry.product_name}</b><small>Stok {entry.previous_stock} → {entry.new_stock}</small></div><span className="stock-history-quantity">+{entry.quantity_added}</span><div className="stock-history-actor"><b>{entry.actor_name}</b><small>{new Date(entry.created_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'})}</small></div></article>)}</div>{(historyHasMore||stockHistory.length>historyDisplayLimit)&&<button type="button" className="activity-load-more" onClick={loadMoreStockHistory} disabled={historyLoadingMore}>{historyLoadingMore?"Memuat…":`Muat 50 lagi · ${Math.min(historyDisplayLimit,stockHistory.length)} dari ${stockHistory.length}${historyHasMore?"+":""}`}</button>}</>:<div className="stock-history-empty">Belum ada penambahan stok.</div>}</section></section>;
+  return <section className="inventory-page"><div className="inventory-heading"><div><div className="eyebrow">PENGELOLAAN PERSEDIAAN</div><h1>Inventory</h1><p>Atur jumlah stok menu yang tersedia di kafe.</p></div><div className="inventory-count"><Boxes size={18}/><b>{products.length} produk</b></div></div><label className="inventory-search"><Search size={17}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Cari nama produk..."/></label>{loading?<div className="data-empty">Memuat produk...</div>:visible.length?<div className="inventory-list">{visible.map(product=>{const value=currentStock(product);return <article className="inventory-row" key={product.id}><div className="inventory-product-image">{product.image_url?<img src={product.image_url} alt=""/>:<span>☕</span>}</div><div className="inventory-product-name"><b>{product.name}</b><small>{product.category||'Tanpa kategori'} · {product.is_available?'Aktif':'Nonaktif'}</small></div><div className={`stock-state ${Number(value)<=5?'stock-low':''}`}>{Number(value)<=5?'Stok menipis':'Stok tersedia'}</div><div className="stock-controls"><button aria-label={`Kurangi stok ${product.name}`} onClick={()=>setDrafts(current=>({...current,[product.id]:String(Math.max(0,(Number(currentStock(product))||0)-1))}))}>−</button><input aria-label={`Jumlah stok ${product.name}`} type="number" min="0" step="1" value={value} onChange={event=>setDrafts(current=>({...current,[product.id]:event.target.value}))}/><button aria-label={`Tambah stok ${product.name}`} onClick={()=>setDrafts(current=>({...current,[product.id]:String((Number(currentStock(product))||0)+1)}))}>+</button></div><button className="stock-save" disabled={savingId===product.id||Number(value)===Number(product.stock)} onClick={()=>save(product)}>{savingId===product.id?'Menyimpan...':'Simpan'}</button></article>})}</div>:<div className="data-empty">Produk tidak ditemukan.</div>}<section className="stock-history"><header><div><h2>Riwayat penambahan stok</h2><p>Catatan stok yang ditambahkan beserta akun dan waktunya.</p></div><span>{stockHistory.length} aktivitas dimuat</span></header><ActivityPeriodFilter period={historyPeriod} setPeriod={setHistoryPeriod} startDate={historyStartDate} setStartDate={setHistoryStartDate} endDate={historyEndDate} setEndDate={setHistoryEndDate}/>{historyLoading?<div className="stock-history-empty">Memuat riwayat stok...</div>:historyError?<div className="stock-history-empty">{historyError}. Jalankan <b>supabase/stock-restock-history.sql</b> di SQL Editor.</div>:stockHistory.length?<><div className="stock-history-list">{stockHistory.slice(0,historyDisplayLimit).map(entry=><article className="stock-history-row" key={entry.id}><div className="stock-history-product"><b>{entry.product_name}</b><small>Stok {entry.previous_stock} → {entry.new_stock}</small></div><span className="stock-history-quantity">+{entry.quantity_added}</span><div className="stock-history-actor"><b>{entry.actor_name}</b><small>{new Date(entry.created_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'})}</small></div></article>)}</div>{(historyHasMore||stockHistory.length>historyDisplayLimit)&&<button type="button" className="activity-load-more" onClick={loadMoreStockHistory} disabled={historyLoadingMore}>{historyLoadingMore?"Memuat…":`Muat 50 lagi · ${Math.min(historyDisplayLimit,stockHistory.length)} dari ${stockHistory.length}${historyHasMore?"+":""}`}</button>}</>:<div className="stock-history-empty">Belum ada penambahan stok.</div>}</section></section>;
 }
 function SettingsPage({profile,isAdmin,bootstrapEligible,onBootstrap,onChangePassword,onCreateAccount,onListAccounts,onLogout,onInstallApp,onConnectPrinter,printerStatus,printerMessage}) {
   const [currentPassword,setCurrentPassword]=useState('');
