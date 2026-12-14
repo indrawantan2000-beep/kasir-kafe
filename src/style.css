@@ -763,3 +763,7 @@
 .session-start-actions>.start-session-button{width:auto;min-width:120px;margin:0;flex:0 1 auto}
 .session-start-actions>.rate-save-button{margin:0}
 @media(max-width:560px){.session-start-actions{gap:10px}.session-start-actions>.start-session-button{min-width:0;padding:0 14px}}
+
+.closing-actions{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}
+.closing-actions>button:first-child{width:auto;white-space:nowrap}
+.closing-actions>.pay-button{width:100%;min-width:0}
