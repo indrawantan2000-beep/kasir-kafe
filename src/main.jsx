@@ -229,6 +229,7 @@ function TablePicker({ tables, loading, message, onSelectTable, onTakeAway }) {
 
 function DashboardPanel({ stats, onMahjong, onPrintReceipt, rentalReady, rentalStatusMessage, clock, isAdmin, period, setPeriod, customStart, setCustomStart, customEnd, setCustomEnd }) {
   const [selectedOrder,setSelectedOrder]=useState(null);
+  const [selectedRevenueDate,setSelectedRevenueDate]=useState('');
   const cards = [
     { icon: 'Rp', value: money(stats.todayRevenue), label: `Pendapatan ${stats.periodLabel||'hari ini'}`, tone: 'green' },
     { icon: '#', value: String(stats.totalTransactions||0), label: 'Total Transaksi', tone: 'blue' },
@@ -236,7 +237,11 @@ function DashboardPanel({ stats, onMahjong, onPrintReceipt, rentalReady, rentalS
     { icon: 'R', value: money(stats.restoRevenue), label: 'Pendapatan resto', tone: 'orange' },
     { icon: '◷', value: `${stats.averageHours} jam`, label: 'Rata2 Durasi Sesi', tone: 'purple' }
   ];
-  const totalSplit = stats.mahjongRevenue + stats.restoRevenue || 1;
+  const dailyRevenue = stats.dailyRevenue || [];
+  const maxDailyRevenue = Math.max(1, ...dailyRevenue.map(item => item.mahjong + item.resto));
+  const defaultRevenueDate = [...dailyRevenue].reverse().find(item => item.total > 0)?.date || dailyRevenue[dailyRevenue.length - 1]?.date || '';
+  const selectedDailyRevenue = dailyRevenue.find(item => item.date === selectedRevenueDate) || dailyRevenue.find(item => item.date === defaultRevenueDate);
+  const selectedDailyRevenueLabel = selectedDailyRevenue ? new Date(`${selectedDailyRevenue.date}T12:00:00+07:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }) : '';
   const maxMenu = Math.max(1, ...stats.topMenus.map(item => item.quantity));
   const maxMahjongPeakHour = Math.max(1, ...(stats.peakHoursMahjong || []).map(item => item.count));
   const maxRestoPeakHour = Math.max(1, ...(stats.peakHoursResto || []).map(item => item.count));
@@ -246,7 +251,7 @@ function DashboardPanel({ stats, onMahjong, onPrintReceipt, rentalReady, rentalS
     {rentalReady===false&&<div className="dashboard-notice">{rentalStatusMessage}</div>}
     <div className="dashboard-stats">{cards.map(card=><article className={`stat-card ${card.tone}`} key={card.label}><div className="stat-icon">{card.icon}</div><b>{card.value}</b><span>{card.label}</span></article>)}</div>
     <div className="dashboard-grid">
-      <article className="dash-card"><header><b>Pendapatan {stats.periodLabel||'hari ini'}</b><small>Mahjong dan resto</small></header><div className="split-chart"><div className="split-total">{money(stats.todayRevenue)}</div><div className="split-bars"><div><span>Mahjong</span><div className="bar-track"><i className="bar-mahjong" style={{width:`${Math.round(stats.mahjongRevenue/totalSplit*100)}%`}}/></div><b>{money(stats.mahjongRevenue)}</b></div><div><span>Resto</span><div className="bar-track"><i className="bar-resto" style={{width:`${Math.round(stats.restoRevenue/totalSplit*100)}%`}}/></div><b>{money(stats.restoRevenue)}</b></div></div></div></article>
+      <article className="dash-card daily-revenue-card"><header><b>Pendapatan per tanggal</b><small>{stats.periodLabel||'hari ini'}</small></header><div className="daily-revenue-content"><div className="split-total">{money(stats.todayRevenue)}</div><div className="daily-revenue-legend"><span><i className="daily-legend-mahjong"/>Mahjong</span><span><i className="daily-legend-resto"/>Resto</span></div><div className="daily-revenue-scroll"><div className="daily-revenue-chart">{dailyRevenue.map(item=>{const dateLabel=new Date(`${item.date}T12:00:00+07:00`).toLocaleDateString('id-ID',{day:'numeric',month:'short',timeZone:'Asia/Jakarta'});const selected=(selectedDailyRevenue?.date===item.date);return <button type="button" className={`daily-revenue-day${selected?' selected':''}`} key={item.date} title={`${dateLabel} · Mahjong ${money(item.mahjong)} · Resto ${money(item.resto)}`} aria-label={`${dateLabel}: Mahjong ${money(item.mahjong)}, Resto ${money(item.resto)}`} onClick={()=>setSelectedRevenueDate(item.date)}><span className="daily-revenue-stack"><i className="daily-bar-mahjong" style={{height:`${item.mahjong/maxDailyRevenue*100}%`}}/><i className="daily-bar-resto" style={{height:`${item.resto/maxDailyRevenue*100}%`}}/></span><small>{item.date.slice(-2)}</small></button>})}</div></div>{selectedDailyRevenue&&<div className="daily-revenue-detail"><b>Tanggal {selectedDailyRevenueLabel}</b><span>Mahjong <strong>{money(selectedDailyRevenue.mahjong)}</strong></span><span>Resto <strong>{money(selectedDailyRevenue.resto)}</strong></span></div>}</div></article>
       <article className="dash-card"><header><b>Metode pembayaran</b><small>Transaksi {stats.periodLabel||'hari ini'}</small></header><div className="payment-chart">{[['Tunai',stats.cash,'cash'],['QRIS',stats.qris,'qris'],['Kartu',stats.card,'card']].map(([name,value,tone])=><div className="payment-row" key={name}><div><span>{name}</span><b>{money(value)}</b></div><div className="bar-track"><i className={`bar-${tone}`} style={{width:`${Math.round(value/(stats.todayRevenue||1)*100)}%`}}/></div></div>)}</div></article>
       <article className="dash-card"><header><b>Menu terlaris {stats.periodLabel||'hari ini'}</b><small>Resto</small></header><div className="top-menu-list">{stats.topMenus.length?stats.topMenus.map((item,index)=><div className="top-menu-row" key={item.name}><span>{index+1}</span><b>{item.name}</b><div className="bar-track"><i style={{width:`${Math.round(item.quantity/maxMenu*100)}%`}}/></div><small>{item.quantity}x</small></div>):<div className="chart-empty">Belum ada pesanan resto pada periode ini.</div>}</div></article>
       <article className="dash-card peak-hours-card"><header><b>Jam ramai</b><small>Menurut aktivitas · WIB</small></header><div className="peak-hours-list"><section className="peak-hour-group"><b>Mahjong · sesi dimulai</b>{stats.peakHoursMahjong?.length?stats.peakHoursMahjong.map((item,index)=><div className="peak-hour-row" key={`mahjong-${item.hour}`}><span>{String(index+1).padStart(2,'0')}</span><b>{item.hour}.00–{item.hour}.59</b><div className="bar-track"><i style={{width:`${Math.round(item.count/maxMahjongPeakHour*100)}%`}}/></div><small>{item.count} sesi</small></div>):<small className="peak-hour-empty">Belum ada sesi dimulai pada periode ini.</small>}</section><section className="peak-hour-group"><b>Resto · pesanan dibuat</b>{stats.peakHoursResto?.length?stats.peakHoursResto.map((item,index)=><div className="peak-hour-row" key={`resto-${item.hour}`}><span>{String(index+1).padStart(2,'0')}</span><b>{item.hour}.00–{item.hour}.59</b><div className="bar-track"><i style={{width:`${Math.round(item.count/maxRestoPeakHour*100)}%`}}/></div><small>{item.count} pesanan</small></div>):<small className="peak-hour-empty">Belum ada pesanan resto pada periode ini.</small>}</section></div></article>      <article className="dash-card recent-card"><header><b>Penjualan terakhir</b><button onClick={onMahjong}>Buka Kasir</button></header>{stats.recentOrders.length?<div className="recent-list">{stats.recentOrders.map(order=><button type="button" className="recent-row" key={order.id} onClick={()=>setSelectedOrder(order)}><span className="recent-type">{order.order_type==='dine_in'?tableDisplayName(order.table_number):'Take away'}</span><b>#{order.order_number || String(order.id).slice(0,6)}</b><small>{new Date(order.paid_at||order.created_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</small><strong>{money(order.total)}</strong></button>)}</div>:<div className="chart-empty">Belum ada transaksi pada periode ini.</div>}</article>
@@ -302,6 +307,31 @@ function getDashboardDateRange(period, customStart, customEnd) {
     return { start, end, label: 'rentang tanggal' };
   }
   return { start: today, end: tomorrow, label: 'hari ini' };
+}
+
+function buildDailyRevenueRows(orders, sessions, start, end) {
+  const firstDate = businessDateInput(start);
+  const lastDate = businessDateInput(new Date(end.getTime() - 1));
+  const dates = [];
+  for (let date = firstDate; date <= lastDate; date = dateKeyOffset(date, 1)) dates.push(date);
+
+  const orderTotals = new Map();
+  (orders || []).filter(order => order.status === 'paid').forEach(order => {
+    const date = businessDateInput(new Date(order.paid_at || order.created_at));
+    orderTotals.set(date, (orderTotals.get(date) || 0) + Number(order.total || 0));
+  });
+  const rentalTotals = new Map();
+  (sessions || []).forEach(row => {
+    const date = businessDateInput(new Date(row.ended_at));
+    rentalTotals.set(date, (rentalTotals.get(date) || 0) + Number(row.total_amount || 0));
+  });
+
+  return dates.map(date => {
+    const mahjong = rentalTotals.get(date) || 0;
+    const orderTotal = orderTotals.get(date) || 0;
+    const total = orderTotal || mahjong;
+    return { date, mahjong, resto: Math.max(0, orderTotal - mahjong), total };
+  });
 }
 
 function StoreClosingDialog({ onClose, onConfirm, saving }) {
@@ -693,7 +723,7 @@ function App() {
   const [showStoreClosing, setShowStoreClosing] = useState(false);
   const [closingStore, setClosingStore] = useState(false);
   const [openingStore, setOpeningStore] = useState(false);
-  const [stats, setStats] = useState({ todayRevenue: 0, restoRevenue: 0, mahjongRevenue: 0, occupancy: 0, averageHours: 0, lowStock: 0, totalTransactions: 0, cash: 0, qris: 0, card: 0, topMenus: [], recentOrders: [], activeTables: [], peakHoursMahjong: [], peakHoursResto: [] });
+  const [stats, setStats] = useState({ todayRevenue: 0, restoRevenue: 0, mahjongRevenue: 0, occupancy: 0, averageHours: 0, lowStock: 0, totalTransactions: 0, cash: 0, qris: 0, card: 0, topMenus: [], recentOrders: [], activeTables: [], peakHoursMahjong: [], peakHoursResto: [], dailyRevenue: [] });
   const [dashboardPeriod, setDashboardPeriod] = useState('today');
   const [customStart, setCustomStart] = useState(()=>businessDateInput(new Date()));
   const [customEnd, setCustomEnd] = useState(()=>businessDateInput(new Date()));
@@ -1046,6 +1076,7 @@ function App() {
         peakHoursMahjong:aggregatePeakHours(startedSessions||[],'started_at'),
         peakHoursResto:aggregatePeakHours(paidOrders.filter(order=>!isMahjongOrder(order)),'created_at'),
         activeTables:activeTableDetails,
+        dailyRevenue:buildDailyRevenueRows(paidOrders,completedRows||[],range.start,range.end),
         periodLabel:range.label
       });
     })();
