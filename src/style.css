@@ -849,3 +849,10 @@
 .daily-revenue-card>header,.peak-hours-card>header{flex:0 0 43px}
 .daily-revenue-card>.daily-revenue-content,.peak-hours-card>.daily-revenue-content{flex:initial;min-height:auto;max-height:none;overflow:visible;overscroll-behavior:initial;-webkit-overflow-scrolling:auto;touch-action:auto;scrollbar-width:auto}
 .daily-revenue-card>.daily-revenue-content::-webkit-scrollbar,.peak-hours-card>.daily-revenue-content::-webkit-scrollbar{display:none}
+@media(min-width:1151px){
+  .dashboard-grid>.dash-card:nth-child(-n+3){height:230px;min-height:230px}
+  .dashboard-grid>.dash-card:nth-child(n+4){height:254px;min-height:254px}
+}
+@media(max-width:1150px){
+  .dashboard-grid>.dash-card{height:254px;min-height:254px}
+}
