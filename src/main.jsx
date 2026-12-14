@@ -243,13 +243,13 @@ function DashboardPanel({ stats, onMahjong, onPrintReceipt, rentalReady, rentalS
   const maxDailyRevenue = Math.max(1, ...dailyRevenue.map(item => item.mahjong + item.resto));
   const defaultRevenueDate = [...dailyRevenue].reverse().find(item => item.total > 0)?.date || dailyRevenue[dailyRevenue.length - 1]?.date || '';
   const selectedDailyRevenue = dailyRevenue.find(item => item.date === selectedRevenueDate) || dailyRevenue.find(item => item.date === defaultRevenueDate);
-  const selectedDailyRevenueLabel = selectedDailyRevenue ? new Date(`${selectedDailyRevenue.date}T12:00:00+07:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }) : '';
+  const selectedDailyRevenueLabel = selectedDailyRevenue ? new Date(`${selectedDailyRevenue.date}T12:00:00+07:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }) : '';
   const maxMenu = Math.max(1, ...stats.topMenus.map(item => item.quantity));
   const dailyPeakActivity = stats.dailyPeakActivity || [];
   const maxDailyPeakActivity = Math.max(1, ...dailyPeakActivity.map(item => item.mahjong + item.resto));
   const defaultPeakDate = [...dailyPeakActivity].reverse().find(item => item.mahjong + item.resto > 0)?.date || dailyPeakActivity[dailyPeakActivity.length - 1]?.date || '';
   const selectedPeakActivity = dailyPeakActivity.find(item => item.date === selectedPeakDate) || dailyPeakActivity.find(item => item.date === defaultPeakDate);
-  const selectedPeakDateLabel = selectedPeakActivity ? new Date(`${selectedPeakActivity.date}T12:00:00+07:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }) : '';
+  const selectedPeakDateLabel = selectedPeakActivity ? new Date(`${selectedPeakActivity.date}T12:00:00+07:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }) : '';
   return <section className="dashboard-page">
      <div className="dashboard-title"><div><div className="eyebrow">RINGKASAN OPERASIONAL</div><h1>Dashboard</h1><p>Aktivitas Mahjong dan resto {stats.periodLabel||'hari ini'}.</p></div><div className="dashboard-actions"><button className="takeaway-button" onClick={onMahjong}>Buka kasir</button></div></div>
      <div className="dashboard-range"><b>Periode</b>{isAdmin?<><div className="dashboard-range-presets">{[['today','Hari ini'],['yesterday','Kemarin'],['thisMonth','Bulan ini'],['lastMonth','Bulan lalu'],['custom','Pilih tanggal']].map(([key,label])=><button key={key} className={period===key?'range-active':''} onClick={()=>setPeriod(key)}>{label}</button>)}</div>{period==='custom'&&<div className="dashboard-custom-range"><label>Dari<input type="date" value={customStart} onChange={event=>setCustomStart(event.target.value)}/></label><label>Sampai<input type="date" value={customEnd} onChange={event=>setCustomEnd(event.target.value)}/></label></div>}</>:<span className="dashboard-today-only">Hari ini</span>}</div>
