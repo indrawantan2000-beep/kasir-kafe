@@ -856,3 +856,10 @@
 @media(max-width:1150px){
   .dashboard-grid>.dash-card{height:254px;min-height:254px}
 }
+.dashboard-grid>.daily-revenue-card{order:1}
+.dashboard-grid>.peak-hours-card{order:2}
+.dashboard-grid>.top-menu-card{order:3}
+.dashboard-grid>.recent-card{order:4}
+.dashboard-grid>.payment-method-card{order:5}
+.dashboard-grid>.active-card{order:6}
+.dashboard-grid>.dash-card:nth-child(-n+3),.dashboard-grid>.dash-card:nth-child(n+4){height:254px;min-height:254px}
