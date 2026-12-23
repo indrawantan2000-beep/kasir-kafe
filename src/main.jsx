@@ -801,12 +801,16 @@ function KitchenDisplayPage({ client, isAdmin }) {
     {error&&<div className="app-message">{error}</div>}
     {!loading&&menuTotals.length>0&&<section className="kds-menu-summary"><div className="kds-menu-summary-title"><b>Total menu di antrean</b><small>{menuTotals.reduce((sum, item) => sum + item.quantity, 0)} item</small></div><div className="kds-menu-total-list">{menuTotals.map(item=><div className="kds-menu-total" key={item.name}><span>{item.name}</span><b>× {item.quantity}</b></div>)}</div></section>}
     {loading?<div className="data-empty">Memuat pesanan dapur...</div>:<div className="kds-columns">{stages.map(([status,label])=>{
-      const groups = [...tickets.filter(ticket=>ticket.prep_status===status).reduce((map, item)=>{
-        const key = `${item.order_id || item.order_number}:${item.order_type}:${item.table_number || ''}`;
-        if (!map.has(key)) map.set(key, { key, title: orderTitle(item), created_at: item.created_at, items: [] });
-        map.get(key).items.push(item);
-        return map;
-      }, new Map()).values()];
+      const stageTickets = tickets.filter(ticket=>ticket.prep_status===status);
+      const groups = status==='ready'
+        ? stageTickets.map(item=>({key:item.item_id,title:orderTitle(item),created_at:item.ready_at||item.created_at,items:[item]}))
+          .sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))
+        : [...stageTickets.reduce((map, item)=>{
+          const key = `${item.order_id || item.order_number}:${item.order_type}:${item.table_number || ''}`;
+          if (!map.has(key)) map.set(key, { key, title: orderTitle(item), created_at: item.created_at, items: [] });
+          map.get(key).items.push(item);
+          return map;
+        }, new Map()).values()];
       return <section className={`kds-column kds-${status}`} key={status}><header><h2>{label}</h2><span>{groups.length}</span></header><div className="kds-ticket-list">{groups.length?groups.map(group=><article className="kds-ticket" key={group.key}><div className="kds-ticket-head"><div><b>{group.title}</b><time>{timeLabel(group.created_at)}</time></div>{status==='new'&&<button type="button" className="kds-order-start-all" disabled={busyItem!==null} onClick={()=>startAllInOrder(group)}>{busyItem===group.key?'Memulai…':'Mulai semua'}</button>}</div><div className="kds-order-items">{group.items.map(item=><div className="kds-order-item" key={item.item_id}><div><b>{item.product_name}</b><span>× {item.quantity}</span></div>{status==='new'&&<button type="button" disabled={busyItem!==null} onClick={()=>setStatus(item,'preparing')}>Mulai</button>}{status==='preparing'&&<button type="button" disabled={busyItem!==null} onClick={()=>setStatus(item,'ready')}>Siap</button>}{status==='ready'&&<button type="button" disabled={busyItem!==null} onClick={()=>setStatus(item,'new')}>Kembalikan</button>}</div>)}</div></article>):<div className="kds-empty">Belum ada pesanan.</div>}</div></section>;
     })}</div>}
     <p className="kds-access-note">{isAdmin?'Admin dapat memantau pesanan Kitchen dari sini.':'Akun dapur hanya menerima rincian item yang ditujukan ke Kitchen.'}</p>
