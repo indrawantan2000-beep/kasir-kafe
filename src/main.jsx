@@ -991,17 +991,28 @@ function App() {
   const canOpenSettings = isAdmin || isKitchen || bootstrapEligible;
 
   useEffect(() => {
-    const previous = previousQrPendingCount.current;
     previousQrPendingCount.current = qrPendingCount;
-    if (previous === null || qrPendingCount <= previous || !session || isKitchen) return;
-    if ('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window) {
+    if (!session || isKitchen || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return;
+    if (qrPendingCount <= 0) {
+      window.speechSynthesis.cancel();
+      return;
+    }
+    let active = true;
+    let reminderTimer;
+    const announce = () => {
+      if (!active || qrPendingCount <= 0) return;
       window.speechSynthesis.cancel();
       const announcement = new SpeechSynthesisUtterance('Pesanan baru diterima');
       announcement.lang = 'id-ID';
       announcement.rate = 1;
       announcement.volume = 1;
+      announcement.onend = () => {
+        if (active && qrPendingCount > 0) reminderTimer = window.setTimeout(announce, 1000);
+      };
       window.speechSynthesis.speak(announcement);
-    }
+    };
+    announce();
+    return () => { active = false; window.clearTimeout(reminderTimer); };
   }, [qrPendingCount, session, isKitchen]);
 
   useEffect(() => {
