@@ -729,13 +729,27 @@ function ProductsPage({ products, productCategories, loading, onSave, onToggleAc
 function KitchenDisplayPage({ client, isAdmin }) {
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastRefreshed, setLastRefreshed] = useState(null);
+  const refreshLock = useRef(false);
   const [busyItem, setBusyItem] = useState(null);
   const [error, setError] = useState('');
-  async function refresh() {
-    const { data, error: loadError } = await client.rpc('kds_list_tickets');
-    if (loadError) setError(`KDS belum siap: ${loadError.message}. Jalankan supabase/kitchen-display.sql.`);
-    else { setError(''); setTickets(data || []); }
-    setLoading(false);
+  async function refresh(manual = false) {
+    if (refreshLock.current) return;
+    refreshLock.current = true;
+    setRefreshing(true);
+    try {
+      const { data, error: loadError } = await client.rpc('kds_list_tickets');
+      if (loadError) setError(`KDS belum siap: ${loadError.message}. Jalankan supabase/kitchen-display.sql.`);
+      else { setError(''); setTickets(data || []); setLastRefreshed(new Date()); }
+    } catch (loadError) {
+      setError(`Pesanan gagal diperbarui: ${loadError.message || 'periksa koneksi lalu coba lagi.'}`);
+    } finally {
+      if (manual) await new Promise(resolve => window.setTimeout(resolve, 280));
+      setLoading(false);
+      setRefreshing(false);
+      refreshLock.current = false;
+    }
   }
   useEffect(() => {
     refresh();
@@ -783,7 +797,7 @@ function KitchenDisplayPage({ client, isAdmin }) {
     ? `Meja Mahjong ${String(item.table_number).padStart(2, '0')}`
     : item.order_type === 'dine_in' ? `Meja ${item.table_number}` : `Take away · #${item.order_number}`;
   return <section className="kds-page">
-    <div className="kds-heading"><div><div className="eyebrow">RESTO · DAPUR</div><h1>Kitchen Display System</h1><p>Pesanan Kitchen saja. Pesanan Waiter tidak ditampilkan di layar dapur.</p></div><button type="button" className="kds-refresh" onClick={refresh}><RefreshCw size={15}/> Segarkan</button></div>
+    <div className="kds-heading"><div><div className="eyebrow">RESTO · DAPUR</div><h1>Kitchen Display System</h1><p>Pesanan Kitchen saja. Pesanan Waiter tidak ditampilkan di layar dapur.</p></div><div className="kds-refresh-wrap"><small className="kds-refresh-time" aria-live="polite">{refreshing?'Memperbarui pesanan…':lastRefreshed?`Diperbarui ${timeLabel(lastRefreshed)}`:''}</small><button type="button" className="kds-refresh" onClick={()=>refresh(true)} disabled={refreshing}><RefreshCw className={refreshing?'kds-refresh-icon is-spinning':'kds-refresh-icon'} size={15}/>{refreshing?'Memuat…':'Segarkan'}</button></div></div>
     {error&&<div className="app-message">{error}</div>}
     {!loading&&menuTotals.length>0&&<section className="kds-menu-summary"><div className="kds-menu-summary-title"><b>Total menu di antrean</b><small>{menuTotals.reduce((sum, item) => sum + item.quantity, 0)} item</small></div><div className="kds-menu-total-list">{menuTotals.map(item=><div className="kds-menu-total" key={item.name}><span>{item.name}</span><b>× {item.quantity}</b></div>)}</div></section>}
     {loading?<div className="data-empty">Memuat pesanan dapur...</div>:<div className="kds-columns">{stages.map(([status,label])=>{
