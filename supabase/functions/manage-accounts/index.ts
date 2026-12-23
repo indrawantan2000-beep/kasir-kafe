@@ -124,7 +124,7 @@ Deno.serve(async (request) => {
     const username = body.username?.trim().toLowerCase();
     const password = body.password || "";
     const role = body.role;
-    if (!fullName || !username || !/^[a-z0-9._-]{3,32}$/.test(username) || password.length < 8 || !["owner", "cashier"].includes(role || "")) {
+    if (!fullName || !username || !/^[a-z0-9._-]{3,32}$/.test(username) || password.length < 8 || !["owner", "cashier", "kitchen"].includes(role || "")) {
       return json({ error: "Nama, username (3-32 karakter: huruf, angka, titik, garis bawah, atau strip), password minimal 8 karakter, dan jenis akun harus diisi dengan benar." }, 400);
     }
 
