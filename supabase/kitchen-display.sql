@@ -97,6 +97,70 @@ create policy "staff read only permitted order items" on public.order_items
     )
   );
 
+-- Active Mahjong carts are stored on the session until checkout, so keep
+-- Kitchen progress separately while the session is still running.
+create table if not exists public.kds_session_item_status (
+  session_id uuid not null references public.mahjong_sessions(id) on delete cascade,
+  product_id uuid not null references public.products(id) on delete cascade,
+  sent_quantity integer not null default 0,
+  prep_status text not null default 'new' check (prep_status in ('new', 'preparing', 'ready')),
+  updated_at timestamptz not null default now(),
+  primary key (session_id, product_id)
+);
+alter table public.kds_session_item_status
+  add column if not exists sent_quantity integer not null default 0;
+
+revoke all on public.kds_session_item_status from anon, authenticated;
+
+create or replace function public.kds_send_mahjong_order(p_session_id uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_role text;
+  v_session public.mahjong_sessions%rowtype;
+  v_sent integer := 0;
+begin
+  select p.role into v_role from public.profiles p where p.id = auth.uid();
+  if v_role is null or v_role not in ('owner', 'manager', 'cashier') then
+    raise exception 'Hanya Kasir/Admin yang dapat mengirim pesanan ke Kitchen.' using errcode = '42501';
+  end if;
+
+  select * into v_session
+  from public.mahjong_sessions
+  where id = p_session_id and status = 'active'
+  for update;
+  if not found then raise exception 'Sesi Mahjong aktif tidak ditemukan.' using errcode = 'P0002'; end if;
+
+  select count(*)::integer into v_sent
+  from jsonb_array_elements(coalesce(v_session.food_items, '[]'::jsonb)) as food(item)
+  join public.products p on p.id = nullif(food.item->>'product_id', '')::uuid
+    and p.prep_station = 'kitchen'
+  left join public.kds_session_item_status kss
+    on kss.session_id = v_session.id and kss.product_id = p.id
+  where greatest(0, coalesce((food.item->>'quantity')::integer, 0)) > coalesce(kss.sent_quantity, 0);
+
+  insert into public.kds_session_item_status(session_id, product_id, sent_quantity, prep_status)
+  select v_session.id, p.id,
+    greatest(0, coalesce((food.item->>'quantity')::integer, 0)), 'new'
+  from jsonb_array_elements(coalesce(v_session.food_items, '[]'::jsonb)) as food(item)
+  join public.products p on p.id = nullif(food.item->>'product_id', '')::uuid
+    and p.prep_station = 'kitchen'
+  where greatest(0, coalesce((food.item->>'quantity')::integer, 0)) > 0
+  on conflict (session_id, product_id) do update
+  set sent_quantity = greatest(public.kds_session_item_status.sent_quantity, excluded.sent_quantity),
+      prep_status = case
+        when excluded.sent_quantity > public.kds_session_item_status.sent_quantity then 'new'
+        else public.kds_session_item_status.prep_status
+      end,
+      updated_at = now();
+
+  return v_sent;
+end;
+$$;
+
 create or replace function public.kds_list_tickets()
 returns table (
   item_id uuid,
@@ -128,7 +192,28 @@ begin
     where oi.prep_station = 'kitchen'
       and o.status <> 'cancelled'
       and o.created_at >= now() - interval '18 hours'
-    order by o.created_at asc, o.order_number asc, oi.id asc;
+    union all
+    select
+      (substr(md5(s.id::text || ':' || (food.item->>'product_id')), 1, 8) || '-' ||
+       substr(md5(s.id::text || ':' || (food.item->>'product_id')), 9, 4) || '-' ||
+       substr(md5(s.id::text || ':' || (food.item->>'product_id')), 13, 4) || '-' ||
+       substr(md5(s.id::text || ':' || (food.item->>'product_id')), 17, 4) || '-' ||
+       substr(md5(s.id::text || ':' || (food.item->>'product_id')), 21, 12))::uuid,
+      s.id, null::bigint, 'mahjong_active'::text, mt.table_number,
+      s.started_at, coalesce(food.item->>'product_name', p.name),
+      kss.sent_quantity,
+      coalesce(kss.prep_status, 'new')
+    from public.mahjong_sessions s
+    join public.mahjong_tables mt on mt.id = s.table_id
+    cross join lateral jsonb_array_elements(coalesce(s.food_items, '[]'::jsonb)) as food(item)
+    join public.products p on p.id = nullif(food.item->>'product_id', '')::uuid
+      and p.prep_station = 'kitchen'
+    left join public.kds_session_item_status kss
+      on kss.session_id = s.id and kss.product_id = p.id
+    where s.status = 'active'
+      and coalesce(kss.sent_quantity, 0) > 0
+      and s.started_at >= now() - interval '18 hours'
+    order by 6 asc, 3 asc nulls first, 1 asc;
 end;
 $$;
 
@@ -140,6 +225,8 @@ set search_path = public
 as $$
 declare
   v_role text;
+  v_rows integer := 0;
+  v_live record;
 begin
   select p.role into v_role from public.profiles p where p.id = auth.uid();
   if v_role is null or v_role not in ('owner', 'manager', 'kitchen') then
@@ -151,7 +238,32 @@ begin
   update public.order_items
   set prep_status = p_status
   where id = p_item_id and prep_station = 'kitchen';
-  if not found then
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    for v_live in
+      select s.id as session_id, p.id as product_id,
+        (substr(md5(s.id::text || ':' || (food.item->>'product_id')), 1, 8) || '-' ||
+         substr(md5(s.id::text || ':' || (food.item->>'product_id')), 9, 4) || '-' ||
+         substr(md5(s.id::text || ':' || (food.item->>'product_id')), 13, 4) || '-' ||
+         substr(md5(s.id::text || ':' || (food.item->>'product_id')), 17, 4) || '-' ||
+         substr(md5(s.id::text || ':' || (food.item->>'product_id')), 21, 12))::uuid as ticket_id
+      from public.mahjong_sessions s
+      cross join lateral jsonb_array_elements(coalesce(s.food_items, '[]'::jsonb)) as food(item)
+      join public.products p on p.id = nullif(food.item->>'product_id', '')::uuid
+        and p.prep_station = 'kitchen'
+      where s.status = 'active'
+    loop
+      if v_live.ticket_id = p_item_id then
+        insert into public.kds_session_item_status(session_id, product_id, prep_status)
+        values (v_live.session_id, v_live.product_id, p_status)
+        on conflict (session_id, product_id)
+        do update set prep_status = excluded.prep_status, updated_at = now();
+        v_rows := 1;
+        exit;
+      end if;
+    end loop;
+  end if;
+  if v_rows = 0 then
     raise exception 'Item Kitchen tidak ditemukan.' using errcode = 'P0002';
   end if;
 end;
@@ -159,6 +271,8 @@ $$;
 
 revoke all on function public.kds_list_tickets() from public;
 revoke all on function public.kds_set_item_status(uuid, text) from public;
+revoke all on function public.kds_send_mahjong_order(uuid) from public;
 grant execute on function public.kds_list_tickets() to authenticated;
 grant execute on function public.kds_set_item_status(uuid, text) to authenticated;
+grant execute on function public.kds_send_mahjong_order(uuid) to authenticated;
 
