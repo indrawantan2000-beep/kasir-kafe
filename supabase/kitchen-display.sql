@@ -140,7 +140,7 @@ begin
     and p.prep_station = 'kitchen'
   left join public.kds_session_item_status kss
     on kss.session_id = v_session.id and kss.product_id = p.id
-  where greatest(0, coalesce((food.item->>'quantity')::integer, 0)) > coalesce(kss.sent_quantity, 0);
+  where greatest(0, coalesce((food.item->>'quantity')::integer, 0)) is distinct from coalesce(kss.sent_quantity, 0);
 
   insert into public.kds_session_item_status(session_id, product_id, sent_quantity, prep_status)
   select v_session.id, p.id,
@@ -150,9 +150,9 @@ begin
     and p.prep_station = 'kitchen'
   where greatest(0, coalesce((food.item->>'quantity')::integer, 0)) > 0
   on conflict (session_id, product_id) do update
-  set sent_quantity = greatest(public.kds_session_item_status.sent_quantity, excluded.sent_quantity),
+  set sent_quantity = excluded.sent_quantity,
       prep_status = case
-        when excluded.sent_quantity > public.kds_session_item_status.sent_quantity then 'new'
+        when excluded.sent_quantity <> public.kds_session_item_status.sent_quantity then 'new'
         else public.kds_session_item_status.prep_status
       end,
       updated_at = now();
@@ -191,6 +191,7 @@ begin
     join public.orders o on o.id = oi.order_id
     where oi.prep_station = 'kitchen'
       and o.status <> 'cancelled'
+      and coalesce(o.notes, '') <> 'Tagihan gabungan sewa Mahjong dan resto'
       and o.created_at >= now() - interval '18 hours'
     union all
     select
