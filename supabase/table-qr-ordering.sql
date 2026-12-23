@@ -57,7 +57,7 @@ begin
   into v_products
   from public.products p
   left join public.categories c on c.id = p.category_id
-  where p.is_available and p.stock > 0;
+  where p.is_available;
 
   return jsonb_build_object('table_number', v_table_number, 'products', v_products);
 end;
