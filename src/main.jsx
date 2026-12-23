@@ -895,6 +895,7 @@ function QrCashierQueue({ client, onAccepted, isAdmin, onManageQr, onPendingCoun
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
+  const [selectedOrder, setSelectedOrder] = useState(null);
   const [message, setMessage] = useState('');
   async function refresh() {
     const { data, error } = await client.rpc('qr_list_cashier_orders');
@@ -910,17 +911,18 @@ function QrCashierQueue({ client, onAccepted, isAdmin, onManageQr, onPendingCoun
       ? await client.rpc('qr_approve_order', { p_request_id: order.request_id })
       : await client.rpc('qr_reject_order', { p_request_id: order.request_id });
     if (error) setMessage(error.message);
-    else if (action === 'approve') { setMessage(`Pesanan diterima dan ditambahkan ke bill Meja Mahjong ${String(order.table_number).padStart(2, '0')}.`); onAccepted?.(data); }
+    else if (action === 'approve') { setMessage(`Pesanan diterima dan ditambahkan ke bill Meja Mahjong ${String(order.table_number).padStart(2, '0')}.`); onAccepted?.(data); setSelectedOrder(null); }
+    else setSelectedOrder(null);
     await refresh();
     if (error) setMessage(error.message);
     setBusyId(null);
   }
   const pendingOrders = orders.filter(order => order.status === 'pending');
   const renderOrders = list => list.length
-    ? <div className="qr-cashier-list">{list.map(order=><article className="qr-cashier-order" key={order.request_id}><header><b>Meja Mahjong {String(order.table_number).padStart(2, '0')}</b><time>{new Date(order.created_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</time><span className="qr-pending-badge">Menunggu persetujuan</span></header><div className="qr-cashier-items">{(order.items || []).map(item=><div key={item.product_id}><span>{item.product_name} × {item.quantity}</span><b>{money(item.subtotal)}</b></div>)}</div>{order.notes&&<p className="qr-cashier-note">Catatan: {order.notes}</p>}<div className="qr-cashier-total"><span>Total termasuk pajak</span><b>{money(order.total)}</b></div><div className="qr-cashier-actions"><button type="button" className="qr-reject-button" disabled={busyId!==null} onClick={()=>act(order,'reject')}>Tolak</button><button type="button" className="pay-button" disabled={busyId!==null} onClick={()=>act(order,'approve')}>{busyId===order.request_id?'Menerima…':'Terima pesanan'}</button></div></article>)}</div>
+    ? <div className="qr-cashier-list">{list.map(order=><button type="button" className="qr-order-row" key={order.request_id} onClick={()=>setSelectedOrder(order)}><b>Meja Mahjong {String(order.table_number).padStart(2, '0')}</b><span>{(order.items || []).map(item=>`${item.product_name} × ${item.quantity}`).join(', ')}</span><strong>{money(order.total)}</strong><time>{new Date(order.created_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</time></button>)}</div>
     : <div className="qr-queue-empty">Belum ada pesanan QR yang menunggu.</div>;
   if (loading && !orders.length) return <section className="qr-cashier-panel"><div className="qr-cashier-panel-head"><h2>Pesanan QR</h2></div><div className="qr-queue-empty">Memuat antrean…</div></section>;
-  return <section className="qr-cashier-panel"><div className="qr-cashier-panel-head"><div><h2>Pesanan QR</h2><p>Terima pesanan QR untuk menambahkannya ke bill meja Mahjong.</p></div><div className="qr-cashier-tools"><span>{pendingOrders.length} menunggu</span>{isAdmin&&<button type="button" onClick={onManageQr}><QrCode size={15}/> Kelola QR meja</button>}</div></div>{message&&<div className="qr-queue-message">{message}</div>}{renderOrders(pendingOrders)}</section>;
+  return <><section className="qr-cashier-panel"><div className="qr-cashier-panel-head"><div><h2>Pesanan QR</h2><p>Terima pesanan QR untuk menambahkannya ke bill meja Mahjong.</p></div><div className="qr-cashier-tools"><span>{pendingOrders.length} menunggu</span>{isAdmin&&<button type="button" onClick={onManageQr}><QrCode size={15}/> Kelola QR meja</button>}</div></div>{message&&<div className="qr-queue-message">{message}</div>}{renderOrders(pendingOrders)}</section>{selectedOrder&&<div className="overlay qr-order-detail-overlay" onClick={()=>busyId===null&&setSelectedOrder(null)}><section className="modal qr-order-detail" role="dialog" aria-modal="true" aria-labelledby="qr-order-detail-title" onClick={event=>event.stopPropagation()}><button type="button" className="modal-close" aria-label="Tutup detail pesanan" disabled={busyId!==null} onClick={()=>setSelectedOrder(null)}><X size={18}/></button><div className="eyebrow">PESANAN QR MASUK</div><h2 id="qr-order-detail-title">Meja Mahjong {String(selectedOrder.table_number).padStart(2,'0')}</h2><p>Waktu pesan {new Date(selectedOrder.created_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</p><div className="qr-cashier-items">{(selectedOrder.items||[]).map(item=><div key={item.product_id}><span>{item.product_name} × {item.quantity}</span><b>{money(item.subtotal)}</b></div>)}</div>{selectedOrder.notes&&<p className="qr-cashier-note">Catatan: {selectedOrder.notes}</p>}<div className="qr-cashier-total"><span>Total termasuk pajak</span><b>{money(selectedOrder.total)}</b></div>{message&&<div className="qr-queue-message">{message}</div>}<div className="qr-cashier-actions"><button type="button" className="qr-reject-button" disabled={busyId!==null} onClick={()=>act(selectedOrder,'reject')}>Tolak</button><button type="button" className="pay-button" disabled={busyId!==null} onClick={()=>act(selectedOrder,'approve')}>{busyId===selectedOrder.request_id?'Menerima…':'Terima pesanan'}</button></div></section></div>}</>;
 }
 
 function App() {
