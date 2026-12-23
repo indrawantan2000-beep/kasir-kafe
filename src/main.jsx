@@ -750,6 +750,27 @@ function KitchenDisplayPage({ client, isAdmin }) {
     else await refresh();
     setBusyItem(null);
   }
+  async function startAllInOrder(group) {
+    if (busyItem) return;
+    setBusyItem(group.key);
+    setError('');
+    let partialError = '';
+    try {
+      for (const item of group.items) {
+        const { error: updateError } = await client.rpc('kds_set_item_status', { p_item_id: item.item_id, p_status: 'preparing' });
+        if (updateError) {
+          partialError = `Sebagian pesanan belum dapat dimulai: ${updateError.message}`;
+          break;
+        }
+      }
+      await refresh();
+      if (partialError) setError(partialError);
+    } catch (error) {
+      setError(`Pesanan belum dapat dimulai: ${error.message || 'periksa koneksi lalu coba lagi.'}`);
+    } finally {
+      setBusyItem(null);
+    }
+  }
   const stages = [['new', 'Baru'], ['preparing', 'Memasak'], ['ready', 'Siap']];
   const timeLabel = value => new Date(value).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   const menuTotals = [...tickets.reduce((totals, item) => {
@@ -772,7 +793,7 @@ function KitchenDisplayPage({ client, isAdmin }) {
         map.get(key).items.push(item);
         return map;
       }, new Map()).values()];
-      return <section className={`kds-column kds-${status}`} key={status}><header><h2>{label}</h2><span>{groups.length}</span></header><div className="kds-ticket-list">{groups.length?groups.map(group=><article className="kds-ticket" key={group.key}><div className="kds-ticket-head"><b>{group.title}</b><time>{timeLabel(group.created_at)}</time></div><div className="kds-order-items">{group.items.map(item=><div className="kds-order-item" key={item.item_id}><div><b>{item.product_name}</b><span>× {item.quantity}</span></div>{status==='new'&&<button type="button" disabled={busyItem===item.item_id} onClick={()=>setStatus(item,'preparing')}>Mulai</button>}{status==='preparing'&&<button type="button" disabled={busyItem===item.item_id} onClick={()=>setStatus(item,'ready')}>Siap</button>}{status==='ready'&&<button type="button" disabled={busyItem===item.item_id} onClick={()=>setStatus(item,'new')}>Kembalikan</button>}</div>)}</div></article>):<div className="kds-empty">Belum ada pesanan.</div>}</div></section>;
+      return <section className={`kds-column kds-${status}`} key={status}><header><h2>{label}</h2><span>{groups.length}</span></header><div className="kds-ticket-list">{groups.length?groups.map(group=><article className="kds-ticket" key={group.key}><div className="kds-ticket-head"><div><b>{group.title}</b><time>{timeLabel(group.created_at)}</time></div>{status==='new'&&<button type="button" className="kds-order-start-all" disabled={busyItem!==null} onClick={()=>startAllInOrder(group)}>{busyItem===group.key?'Memulai…':'Mulai semua'}</button>}</div><div className="kds-order-items">{group.items.map(item=><div className="kds-order-item" key={item.item_id}><div><b>{item.product_name}</b><span>× {item.quantity}</span></div>{status==='new'&&<button type="button" disabled={busyItem!==null} onClick={()=>setStatus(item,'preparing')}>Mulai</button>}{status==='preparing'&&<button type="button" disabled={busyItem!==null} onClick={()=>setStatus(item,'ready')}>Siap</button>}{status==='ready'&&<button type="button" disabled={busyItem!==null} onClick={()=>setStatus(item,'new')}>Kembalikan</button>}</div>)}</div></article>):<div className="kds-empty">Belum ada pesanan.</div>}</div></section>;
     })}</div>}
     <p className="kds-access-note">{isAdmin?'Admin dapat memantau pesanan Kitchen dari sini.':'Akun dapur hanya menerima rincian item yang ditujukan ke Kitchen.'}</p>
   </section>;
