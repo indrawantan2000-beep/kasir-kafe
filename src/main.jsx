@@ -753,7 +753,7 @@ function KitchenDisplayPage({ client, isAdmin }) {
   }
   useEffect(() => {
     refresh();
-    const timer = window.setInterval(refresh, 12000);
+    const timer = window.setInterval(refresh, 3000);
     return () => window.clearInterval(timer);
   }, []);
   async function setStatus(item, status) {
