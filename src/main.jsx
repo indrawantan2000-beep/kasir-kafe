@@ -931,6 +931,7 @@ function App() {
   const [printerStatus, setPrinterStatus] = useState('checking');
   const [printerMessage, setPrinterMessage] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [notificationOpen, setNotificationOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(false);
