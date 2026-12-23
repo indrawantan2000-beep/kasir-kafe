@@ -752,7 +752,30 @@ function KitchenDisplayPage({ client, isAdmin }) {
   }
   const stages = [['new', 'Baru'], ['preparing', 'Memasak'], ['ready', 'Siap']];
   const timeLabel = value => new Date(value).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-  return <section className="kds-page"><div className="kds-heading"><div><div className="eyebrow">RESTO · DAPUR</div><h1>Kitchen Display System</h1><p>Pesanan Kitchen saja. Pesanan Waiter tidak ditampilkan di layar dapur.</p></div><button type="button" className="kds-refresh" onClick={refresh}><RefreshCw size={15}/> Segarkan</button></div>{error&&<div className="app-message">{error}</div>}{loading?<div className="data-empty">Memuat pesanan dapur...</div>:<div className="kds-columns">{stages.map(([status,label])=>{const rows=tickets.filter(ticket=>ticket.prep_status===status);return <section className={`kds-column kds-${status}`} key={status}><header><h2>{label}</h2><span>{rows.length}</span></header><div className="kds-ticket-list">{rows.length?rows.map(item=><article className="kds-ticket" key={item.item_id}><div className="kds-ticket-head"><b>{item.order_type==='mahjong_active'?`Sesi Meja ${String(item.table_number).padStart(2,'0')}`:`#${item.order_number}`}</b><time>{timeLabel(item.created_at)}</time></div><small>{item.order_type==='mahjong_active'?`Meja Mahjong ${String(item.table_number).padStart(2,'0')}`:item.order_type==='dine_in'?`Meja ${item.table_number}`:'Take away'}</small><h3>{item.product_name}</h3><div className="kds-quantity">× {item.quantity}</div><div className="kds-ticket-actions">{status==='new'&&<button type="button" disabled={busyItem===item.item_id} onClick={()=>setStatus(item,'preparing')}>Mulai</button>}{status==='preparing'&&<button type="button" disabled={busyItem===item.item_id} onClick={()=>setStatus(item,'ready')}>Siap</button>}{status==='ready'&&<button type="button" disabled={busyItem===item.item_id} onClick={()=>setStatus(item,'new')}>Kembalikan</button>}</div></article>):<div className="kds-empty">Belum ada pesanan.</div>}</div></section>;})}</div>}<p className="kds-access-note">{isAdmin?'Admin dapat memantau pesanan Kitchen dari sini.':'Akun dapur hanya menerima rincian item yang ditujukan ke Kitchen.'}</p></section>;
+  const menuTotals = [...tickets.reduce((totals, item) => {
+    const current = totals.get(item.product_name) || { name: item.product_name, quantity: 0 };
+    current.quantity += Number(item.quantity || 0);
+    totals.set(item.product_name, current);
+    return totals;
+  }, new Map()).values()].sort((a, b) => b.quantity - a.quantity || a.name.localeCompare(b.name, 'id'));
+  const orderTitle = item => item.order_type === 'mahjong_active'
+    ? `Meja Mahjong ${String(item.table_number).padStart(2, '0')}`
+    : item.order_type === 'dine_in' ? `Meja ${item.table_number}` : `Take away · #${item.order_number}`;
+  return <section className="kds-page">
+    <div className="kds-heading"><div><div className="eyebrow">RESTO · DAPUR</div><h1>Kitchen Display System</h1><p>Pesanan Kitchen saja. Pesanan Waiter tidak ditampilkan di layar dapur.</p></div><button type="button" className="kds-refresh" onClick={refresh}><RefreshCw size={15}/> Segarkan</button></div>
+    {error&&<div className="app-message">{error}</div>}
+    {!loading&&menuTotals.length>0&&<section className="kds-menu-summary"><div className="kds-menu-summary-title"><b>Total menu di antrean</b><small>{menuTotals.reduce((sum, item) => sum + item.quantity, 0)} item</small></div><div className="kds-menu-total-list">{menuTotals.map(item=><div className="kds-menu-total" key={item.name}><span>{item.name}</span><b>× {item.quantity}</b></div>)}</div></section>}
+    {loading?<div className="data-empty">Memuat pesanan dapur...</div>:<div className="kds-columns">{stages.map(([status,label])=>{
+      const groups = [...tickets.filter(ticket=>ticket.prep_status===status).reduce((map, item)=>{
+        const key = `${item.order_id || item.order_number}:${item.order_type}:${item.table_number || ''}`;
+        if (!map.has(key)) map.set(key, { key, title: orderTitle(item), created_at: item.created_at, items: [] });
+        map.get(key).items.push(item);
+        return map;
+      }, new Map()).values()];
+      return <section className={`kds-column kds-${status}`} key={status}><header><h2>{label}</h2><span>{groups.length}</span></header><div className="kds-ticket-list">{groups.length?groups.map(group=><article className="kds-ticket" key={group.key}><div className="kds-ticket-head"><b>{group.title}</b><time>{timeLabel(group.created_at)}</time></div><div className="kds-order-items">{group.items.map(item=><div className="kds-order-item" key={item.item_id}><div><b>{item.product_name}</b><span>× {item.quantity}</span></div>{status==='new'&&<button type="button" disabled={busyItem===item.item_id} onClick={()=>setStatus(item,'preparing')}>Mulai</button>}{status==='preparing'&&<button type="button" disabled={busyItem===item.item_id} onClick={()=>setStatus(item,'ready')}>Siap</button>}{status==='ready'&&<button type="button" disabled={busyItem===item.item_id} onClick={()=>setStatus(item,'new')}>Kembalikan</button>}</div>)}</div></article>):<div className="kds-empty">Belum ada pesanan.</div>}</div></section>;
+    })}</div>}
+    <p className="kds-access-note">{isAdmin?'Admin dapat memantau pesanan Kitchen dari sini.':'Akun dapur hanya menerima rincian item yang ditujukan ke Kitchen.'}</p>
+  </section>;
 }
 
 function App() {
