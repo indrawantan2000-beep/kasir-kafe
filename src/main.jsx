@@ -984,10 +984,25 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [dataReloadToken, setDataReloadToken] = useState(0);
   const [qrPendingCount, setQrPendingCount] = useState(0);
+  const previousQrPendingCount = useRef(null);
   const [message, setMessage] = useState('');
   const isAdmin = profile?.role === 'owner' || profile?.role === 'manager';
   const isKitchen = profile?.role === 'kitchen';
   const canOpenSettings = isAdmin || isKitchen || bootstrapEligible;
+
+  useEffect(() => {
+    const previous = previousQrPendingCount.current;
+    previousQrPendingCount.current = qrPendingCount;
+    if (previous === null || qrPendingCount <= previous || !session || isKitchen) return;
+    if ('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window) {
+      window.speechSynthesis.cancel();
+      const announcement = new SpeechSynthesisUtterance('Pesanan baru diterima');
+      announcement.lang = 'id-ID';
+      announcement.rate = 1;
+      announcement.volume = 1;
+      window.speechSynthesis.speak(announcement);
+    }
+  }, [qrPendingCount, session, isKitchen]);
 
   useEffect(() => {
     if (!session || !supabase || isKitchen) { setQrPendingCount(0); return; }
