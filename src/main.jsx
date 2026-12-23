@@ -1244,7 +1244,6 @@ function App() {
         ? 'Data sewa Mahjong belum tersambung. Jalankan supabase/mahjong-rental.sql di SQL Editor untuk menyiapkan 10 meja dan tarif.'
         : 'Data sewa Mahjong belum dapat dimuat. Periksa koneksi internet, lalu coba refresh kembali.');
       setProfile(userProfile);
-      if (userProfile?.role === 'kitchen') setScreen('kds');
       const { data: accountStatus } = await supabase.functions.invoke('manage-accounts', { body: { action: 'status' } });
       if (active) { setBootstrapEligible(Boolean(accountStatus?.bootstrapEligible)); if (!userProfile && accountStatus?.bootstrapEligible) setProfile({ role: 'cashier', full_name: session.user.user_metadata?.full_name || session.user.email || '' }); }
 
@@ -1343,7 +1342,12 @@ function App() {
   }, [session,loading,isAdmin,dashboardPeriod,customStart,customEnd,screen]);
 
   useEffect(() => {
-    if (!session || !profile || loading || isAdmin) return;
+    if (!session || !profile || loading) return;
+    if (profile.role === 'kitchen') {
+      if (!['kds', 'settings'].includes(screen)) setScreen('kds');
+      return;
+    }
+    if (isAdmin) return;
     const allowedScreens = ['dashboard','mahjong','mahjong-table','order','settings'];
     if (!allowedScreens.includes(screen)) setScreen('mahjong');
   }, [session, profile, loading, isAdmin, bootstrapEligible, screen]);
