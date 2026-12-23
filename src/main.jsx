@@ -787,7 +787,7 @@ function KitchenDisplayPage({ client, isAdmin }) {
   }
   const stages = [['new', 'Baru'], ['preparing', 'Memasak'], ['ready', 'Siap']];
   const timeLabel = value => new Date(value).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-  const menuTotals = [...tickets.reduce((totals, item) => {
+  const menuTotals = [...tickets.filter(item => item.prep_status !== 'ready').reduce((totals, item) => {
     const current = totals.get(item.product_name) || { name: item.product_name, quantity: 0 };
     current.quantity += Number(item.quantity || 0);
     totals.set(item.product_name, current);
