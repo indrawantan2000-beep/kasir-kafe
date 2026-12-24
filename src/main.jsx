@@ -1060,11 +1060,15 @@ function QrCashierQueue({ client, mahjongTables = [], onAccepted, onProcessed, i
     const { data, error } = action === 'approve'
       ? await client.rpc('qr_approve_order', { p_request_id: order.request_id })
       : await client.rpc('qr_reject_order', { p_request_id: order.request_id });
-    if (error) setMessage(error.message);
-    else if (action === 'approve') { setMessage(`Pesanan diterima dan ditambahkan ke bill ${orderTableName(order, mahjongTables)}.`); onAccepted?.(data); setSelectedOrder(null); onProcessed?.(); }
-    else { setSelectedOrder(null); onProcessed?.(); }
+    if (!error && action === 'approve') { setMessage(`Pesanan diterima dan ditambahkan ke bill ${orderTableName(order, mahjongTables)}.`); onAccepted?.(data); setSelectedOrder(null); onProcessed?.(); }
+    else if (!error) { setSelectedOrder(null); onProcessed?.(); }
     await refresh();
-    if (error) setMessage(error.message);
+    if (error) {
+      const needsSession = action === 'approve' && /belum memiliki sesi aktif/i.test(error.message);
+      setMessage(needsSession
+        ? `${orderTableName(order, mahjongTables)} belum memiliki sesi aktif. Mulai sesi di Kasir, lalu terima pesanan lagi.`
+        : error.message);
+    }
     setBusyId(null);
   }
   const pendingOrders = orders.filter(order => order.status === 'pending');
