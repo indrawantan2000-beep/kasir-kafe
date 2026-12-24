@@ -26,7 +26,7 @@ function jakartaPeriodBounds(period, selectedStartDate, selectedEndDate = select
   const exclusiveEndDate = period === 'thisMonth' ? (() => { const [year, month] = today.slice(0, 7).split('-').map(Number); return month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`; })() : shiftDateKey(endDate, 1);
   return { start: new Date(`${startDate}T00:00:00+07:00`).toISOString(), end: new Date(`${exclusiveEndDate}T00:00:00+07:00`).toISOString() };
 }
-const tableDisplayName = (number) => `${Number(number) >= 7 ? 'VIP' : 'Regular'} ${String(number || '').padStart(2, '0')}`;
+const tableDisplayName = (number) => `Regular ${String(number || '').padStart(2, '0')}`;
 const displayOrderItemName = (item) => {
   const name = String(item?.product_name || item?.name || 'Menu');
   if (!name.startsWith('Sewa Mahjong')) return name;
@@ -272,7 +272,7 @@ function Login({ onLogin }) {
 }
 
 function TablePicker({ tables, loading, message, onSelectTable, onTakeAway }) {
-  return <section className="tables-page"><div className="tables-heading"><div><div className="eyebrow">KASIR KAFE Â· DINE IN</div><h1>Pilih meja</h1><p>Pilih meja dulu, lalu tambahkan pesanan pelanggan.</p></div><button className="takeaway-button" onClick={onTakeAway}><ShoppingBasket size={17}/> Pesanan take away</button></div>{message&&<div className="app-message">{message}</div>}{loading?<div className="data-empty">Memuat mejaâ€¦</div>:tables.length?<div className="table-grid">{tables.slice(0,10).map(item=><button className="table-card" key={item.table_number} onClick={()=>onSelectTable(item.table_number)}><span className="table-card-icon"><Armchair size={23}/></span><b>{tableDisplayName(item.table_number)}</b><small>Kapasitas {item.capacity} orang</small><span className="table-open"><i/> Pilih meja</span></button>)}</div>:<div className="data-empty">Data meja belum tersedia. Pastikan tabel cafe_tables sudah terisi.</div>}</section>;
+  return <section className="tables-page"><div className="tables-heading"><div><div className="eyebrow">KASIR KAFE Â· DINE IN</div><h1>Pilih meja</h1><p>Pilih meja dulu, lalu tambahkan pesanan pelanggan.</p></div><button className="takeaway-button" onClick={onTakeAway}><ShoppingBasket size={17}/> Pesanan take away</button></div>{message&&<div className="app-message">{message}</div>}{loading?<div className="data-empty">Memuat mejaâ€¦</div>:tables.length?<div className="table-grid">{tables.map(item=><button className="table-card" key={item.table_number} onClick={()=>onSelectTable(item.table_number)}><span className="table-card-icon"><Armchair size={23}/></span><b>{tableDisplayName(item.table_number)}</b><small>Kapasitas {item.capacity} orang</small><span className="table-open"><i/> Pilih meja</span></button>)}</div>:<div className="data-empty">Data meja belum tersedia. Pastikan tabel cafe_tables sudah terisi.</div>}</section>;
 }
 
 function DashboardPanel({ stats, onMahjong, onPrintReceipt, rentalReady, rentalStatusMessage, clock, isAdmin, period, setPeriod, customStart, setCustomStart, customEnd, setCustomEnd }) {
