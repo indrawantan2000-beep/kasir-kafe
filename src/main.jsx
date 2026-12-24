@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
 import logoUrl from './assets/fourfun-logo.png';
 import homeLogoUrl from './assets/fourfun-home-logo.png';
-import { Armchair, ArrowLeft, ArrowUpRight, Bell, Boxes, CalendarDays, Check, ChevronDown, CircleHelp, Coffee, Croissant, CupSoda, Download, History, LayoutDashboard, LogOut, Minus, Moon, MoreHorizontal, Package, Plus, QrCode, RefreshCw, Search, Settings, ShoppingBag, ShoppingBasket, Soup, Sun, Trash2, UserRound, Utensils, Users, X } from 'lucide-react';
+import { Armchair, ArrowLeft, ArrowUpRight, Bell, Boxes, CalendarDays, Check, ChevronDown, CircleHelp, Coffee, Copy, Croissant, CupSoda, Download, History, LayoutDashboard, LogOut, Minus, Moon, MoreHorizontal, Package, Plus, QrCode, RefreshCw, Search, Settings, ShoppingBag, ShoppingBasket, Soup, Sun, Trash2, UserRound, Utensils, Users, X } from 'lucide-react';
 import './style.css';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -950,6 +950,7 @@ function QrManagerPage({ client }) {
   const [loading, setLoading] = useState(true);
   const [busyTable, setBusyTable] = useState(null);
   const [message, setMessage] = useState('');
+  const [copiedTable, setCopiedTable] = useState(null);
   useEffect(() => {
     let active = true;
     (async () => {
@@ -978,7 +979,34 @@ function QrManagerPage({ client }) {
     else setTokens(current => ({ ...current, [tableNumber]: token }));
     setBusyTable(null);
   }
-  return <section className="qr-manager-page"><div className="qr-manager-heading"><div><div className="eyebrow">PESANAN PELANGGAN</div><h1>QR meja</h1><p>Setiap QR membuka menu untuk meja tertentu. Cetak dan letakkan di meja.</p></div><button type="button" className="kds-refresh" onClick={()=>window.print()}><QrCode size={16}/> Cetak QR</button></div>{message&&<div className="app-message">{message}</div>}{loading?<div className="data-empty">Memuat meja…</div>:<div className="qr-manager-grid">{tables.map(table=>{const token=tokens[table.table_number];return <article className="qr-manager-card" key={table.table_number}><div><b>Meja {String(table.table_number).padStart(2,'0')}</b><small>Kapasitas {table.capacity} orang</small></div>{token?<img className="qr-manager-image" src={makeImage(token)} alt={`QR pesanan meja ${table.table_number}`}/>:<div className="qr-manager-placeholder"><QrCode size={30}/><span>QR belum dibuat</span></div>}<button type="button" className="pay-button" disabled={busyTable===table.table_number} onClick={()=>generate(table.table_number)}>{busyTable===table.table_number?'Membuat QR…':token?'Ganti QR':'Buat QR'}</button></article>;})}</div>}</section>;
+  async function copyQrLink(tableNumber, token) {
+    const url = makeUrl(token);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedTable(tableNumber);
+      window.setTimeout(() => setCopiedTable(current => current === tableNumber ? null : current), 1800);
+    } catch {
+      setMessage('Link QR gagal disalin. Buka halaman melalui HTTPS lalu coba lagi.');
+    }
+  }
+  async function downloadQr(tableNumber, token) {
+    try {
+      const response = await fetch(makeImage(token));
+      if (!response.ok) throw new Error('Gambar QR gagal dimuat.');
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = `fourfun-qr-meja-${String(tableNumber).padStart(2, '0')}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch (error) {
+      setMessage(`QR gagal diunduh: ${error.message}`);
+    }
+  }
+  return <section className="qr-manager-page"><div className="qr-manager-heading"><div><div className="eyebrow">PESANAN PELANGGAN</div><h1>QR meja</h1><p>Setiap QR membuka menu untuk meja tertentu. Cetak dan letakkan di meja.</p></div><button type="button" className="kds-refresh" onClick={()=>window.print()}><QrCode size={16}/> Cetak QR</button></div>{message&&<div className="app-message">{message}</div>}{loading?<div className="data-empty">Memuat meja…</div>:<div className="qr-manager-grid">{tables.map(table=>{const token=tokens[table.table_number];return <article className="qr-manager-card" key={table.table_number}><div><b>Meja {String(table.table_number).padStart(2,'0')}</b><small>Kapasitas {table.capacity} orang</small></div>{token?<img className="qr-manager-image" src={makeImage(token)} alt={`QR pesanan meja ${table.table_number}`}/>:<div className="qr-manager-placeholder"><QrCode size={30}/><span>QR belum dibuat</span></div>}{token&&<div className="qr-manager-actions"><button type="button" onClick={()=>downloadQr(table.table_number,token)}><Download size={15}/> Unduh</button><button type="button" onClick={()=>copyQrLink(table.table_number,token)}>{copiedTable===table.table_number?<Check size={15}/>:<Copy size={15}/>} {copiedTable===table.table_number?'Tersalin':'Salin link'}</button></div>}<button type="button" className="pay-button" disabled={busyTable===table.table_number} onClick={()=>generate(table.table_number)}>{busyTable===table.table_number?'Membuat QR…':token?'Ganti QR':'Buat QR'}</button></article>;})}</div>}</section>;
 }
 
 function QrCashierQueue({ client, onAccepted, onProcessed, isAdmin, onManageQr, onPendingCount, directActions = false }) {

@@ -954,3 +954,4 @@
   color: white;
 }
 .qr-category-section h2 { margin: 16px 0 10px; font-size: 18px; color: #18392b; }
+.qr-manager-actions{display:flex;width:100%;gap:8px}.qr-manager-actions button{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-height:38px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font-weight:650}.app.dark-mode .qr-manager-actions button{background:#17231b;color:#e1e9e2;border-color:#36473a}
