@@ -1561,7 +1561,7 @@ function App() {
       return;
     }
     if (isAdmin) return;
-    const allowedScreens = ['dashboard','mahjong','mahjong-table','order','settings'];
+    const allowedScreens = ['dashboard','mahjong','mahjong-table','order','settings','kds'];
     if (!allowedScreens.includes(screen)) setScreen('mahjong');
   }, [session, profile, loading, isAdmin, bootstrapEligible, screen]);
 
