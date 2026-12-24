@@ -313,8 +313,8 @@ function DashboardPanel({ stats, onMahjong, onPrintReceipt, rentalReady, rentalS
   </section>;
 }
 
-function MahjongTables({ tables, sessions, clock, onSelect, onTakeAway, storeClosed, isAdmin, storeOpening, onCloseStore, onOpenStore }) {
-  return <section className="tables-page"><div className="tables-heading"><div><div className="eyebrow">KASIR · SEWA MEJA PER JAM</div><h1>Kasir</h1><p>Pilih meja untuk sesi Mahjong, atau buat pesanan take away.</p></div><div className="mahjong-table-actions"><span className="rental-count">{sessions.length} meja sedang dipakai</span><button className="takeaway-button" disabled={storeClosed} onClick={onTakeAway}><ShoppingBasket size={16}/> Pesanan take away</button><button className={`store-close-button ${storeClosed?'store-open-button':''}`} disabled={storeOpening||(storeClosed&&!isAdmin)} onClick={storeClosed?onOpenStore:onCloseStore}>{storeOpening?'Membuka toko…':storeClosed?(isAdmin?'Buka toko':'Toko sedang ditutup'):'Tutup toko'}</button></div></div>{storeClosed&&<div className="store-closed-banner">Toko sedang ditutup. Penjualan baru hanya bisa dimulai setelah admin membuka toko.</div>}{tables.length?<div className="table-grid">{tables.map(table=>{const active=sessions.find(item=>item.table_id===table.id);return <button className={`table-card ${active?'occupied':'available'} ${table.table_number>=7?'vip-table':''}`} key={table.id} disabled={storeClosed} onClick={()=>onSelect(table)}><span className="table-card-icon">{table.table_number>=7?'VIP':'R'}</span><b>{table.table_number>=7?'VIP':'Regular'} {String(table.table_number).padStart(2,'0')}</b><small>{money(table.rate_hour_1)}/jam pertama</small><span className="table-open"><i/>{active?'Sedang dipakai':'Meja Kosong'}</span>{active&&<small className="table-duration">{formatElapsed(clock-new Date(active.started_at).getTime())}</small>}</button>})}</div>:<div className="data-empty">Jalankan supabase/mahjong-rental.sql untuk membuat 10 meja dan sesi sewa.</div>}</section>;
+function MahjongTables({ tables, sessions, clock, onSelect, onTakeAway, storeClosed, isAdmin, onAddTable, storeOpening, onCloseStore, onOpenStore }) {
+  return <section className="tables-page"><div className="tables-heading"><div><div className="eyebrow">KASIR · SEWA MEJA PER JAM</div><h1>Kasir</h1><p>Pilih meja untuk sesi Mahjong, atau buat pesanan take away.</p></div><div className="mahjong-table-actions"><span className="rental-count">{sessions.length} meja sedang dipakai</span>{isAdmin&&<button className="takeaway-button" onClick={onAddTable}><Plus size={16}/> Tambah meja</button>}<button className="takeaway-button" disabled={storeClosed} onClick={onTakeAway}><ShoppingBasket size={16}/> Pesanan take away</button><button className={`store-close-button ${storeClosed?'store-open-button':''}`} disabled={storeOpening||(storeClosed&&!isAdmin)} onClick={storeClosed?onOpenStore:onCloseStore}>{storeOpening?'Membuka toko…':storeClosed?(isAdmin?'Buka toko':'Toko sedang ditutup'):'Tutup toko'}</button></div></div>{storeClosed&&<div className="store-closed-banner">Toko sedang ditutup. Penjualan baru hanya bisa dimulai setelah admin membuka toko.</div>}{tables.length?<div className="table-grid">{tables.map(table=>{const active=sessions.find(item=>item.table_id===table.id);return <button className={`table-card ${active?'occupied':'available'} ${''}`} key={table.id} disabled={storeClosed} onClick={()=>onSelect(table)}><span className="table-card-icon">{'R'}</span><b>{'Regular'} {String(table.table_number).padStart(2,'0')}</b><small>{money(table.rate_hour_1)}/jam pertama</small><span className="table-open"><i/>{active?'Sedang dipakai':'Meja Kosong'}</span>{active&&<small className="table-duration">{formatElapsed(clock-new Date(active.started_at).getTime())}</small>}</button>})}</div>:<div className="data-empty">Jalankan supabase/mahjong-rental.sql untuk membuat 10 meja dan sesi sewa.</div>}</section>;
 }
 
 function localDateInput(date) {
@@ -1745,6 +1745,17 @@ function App() {
     const printerReady = isAndroid && !bluetoothPrinterRef.current.device ? await requestBluetoothPrinter() : true;
     const printed = isAndroid ? (printerReady ? await printOrderToBluetooth(order) : false) : printReceipt(order);
     if (!printed) setMessage(isAndroid ? 'Struk belum tercetak. Periksa koneksi printer Bluetooth lalu coba Cetak struk lagi.' : 'Jendela cetak diblokir browser. Izinkan pop-up lalu tekan Cetak struk lagi.');
+  }
+
+  async function addMahjongTable() {
+    if (!isAdmin || !supabase) return;
+    const nextNumber = Math.max(0, ...mahjongTables.map(item => Number(item.table_number) || 0)) + 1;
+    const name = window.prompt('Nama meja baru', `Regular ${String(nextNumber).padStart(2, '0')}`);
+    if (!name?.trim()) return;
+    const { data, error } = await supabase.from('mahjong_tables').insert({ table_number: nextNumber, name: name.trim(), rate_hour_1: 60000, rate_hour_2: 40000, rate_hour_3plus: 30000 }).select('*').single();
+    if (error) { setMessage(`Meja gagal ditambahkan: ${error.message}`); return; }
+    setMahjongTables(current => [...current, data].sort((a, b) => a.table_number - b.table_number));
+    setMessage(`${data.name} berhasil ditambahkan.`);
   }
 
   async function saveMahjongRates() {
