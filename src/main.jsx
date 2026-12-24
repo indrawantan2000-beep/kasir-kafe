@@ -881,6 +881,16 @@ function KitchenDisplayPage({ client, isAdmin, canProcess = true, onPrepareKitch
 function PublicQrOrderingPage({ client, token }) {
   const [tableNumber, setTableNumber] = useState(null);
   const [products, setProducts] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const groups = useMemo(() => {
+    const byCategory = new Map();
+    for (const product of products) {
+      const name = product.category?.trim() || 'Lainnya';
+      if (!byCategory.has(name)) byCategory.set(name, []);
+      byCategory.get(name).push(product);
+    }
+    return [...byCategory];
+  }, [products]);
   const [cart, setCart] = useState({});
   const [itemNotes, setItemNotes] = useState({});
   const [loading, setLoading] = useState(true);
@@ -920,7 +930,18 @@ function PublicQrOrderingPage({ client, token }) {
     else { setSent(true); setCart({}); setItemNotes({}); }
     setSending(false);
   }
-  return <main className="qr-customer-page"><header className="qr-customer-header"><img src={homeLogoUrl} alt="Fourfun Mahjong Cafe"/><span>Pesan dari meja</span></header><section className="qr-customer-content"><div className="qr-customer-intro"><div className="eyebrow">PESANAN MEJA</div><h1>{tableNumber ? `Meja ${String(tableNumber).padStart(2, '0')}` : 'Menu Fourfun'}</h1><p>Pilih menu, lalu kirim pesanan ke kasir untuk disetujui.</p></div>{sent&&<div className="qr-customer-success"><Check size={18}/><div><b>Pesanan sudah dikirim ke kasir.</b><span>Tunggu konfirmasi kasir sebelum pesanan disiapkan.</span></div><button type="button" onClick={()=>setSent(false)}>Pesan lagi</button></div>}{message&&<div className="app-message">{message}</div>}{loading?<div className="data-empty">Memuat menu…</div>:<><div className="qr-customer-menu">{products.map(product=>{const outOfStock=Number(product.stock)<=0;return <article className={`qr-customer-product ${outOfStock?'qr-product-out-of-stock':''}`} key={product.id}>{product.image_url?<img src={product.image_url} alt=""/>:<div className="qr-customer-product-placeholder"><Coffee size={20}/></div>}<div className="qr-customer-product-info"><small>{product.category}</small><b>{product.name}</b><span>{money(product.price)}</span>{outOfStock&&<strong className="qr-out-of-stock-label">Stok habis</strong>}{Number(cart[product.id]||0)>0&&<label className="qr-item-remark">Remark menu<textarea value={itemNotes[product.id]||''} onChange={event=>setItemNotes(current=>({...current,[product.id]:event.target.value.slice(0,500)}))} maxLength={500} placeholder="Contoh: tanpa gula"/></label>}</div><div className="qr-customer-quantity"><button type="button" aria-label={`Kurangi ${product.name}`} disabled={outOfStock||!cart[product.id]} onClick={()=>setQuantity(product.id, Number(cart[product.id] || 0) - 1)}><Minus size={15}/></button><span>{cart[product.id] || 0}</span><button type="button" aria-label={`Tambah ${product.name}`} disabled={outOfStock||Number(cart[product.id]||0)>=Number(product.stock)} onClick={()=>setQuantity(product.id, Number(cart[product.id] || 0) + 1)}><Plus size={15}/></button></div></article>})}</div><section className="qr-customer-checkout"><div className="qr-item-remarks-hint">Tambahkan remark pada setiap menu yang dipilih.</div><div><span>{lines.reduce((sum,item)=>sum+item.quantity,0)} item · termasuk pajak</span><b>{money(subtotal + tax)}</b></div><button type="button" className="pay-button" disabled={!lines.length || sending} onClick={submit}>{sending?'Mengirim pesanan…':'Kirim pesanan ke kasir'}</button></section></>}</section></main>;
+  return <main className="qr-customer-page"><header className="qr-customer-header"><img src={homeLogoUrl} alt="Fourfun Mahjong Cafe"/><span>Pesan dari meja</span></header><section className="qr-customer-content"><div className="qr-customer-intro"><div className="eyebrow">PESANAN MEJA</div><h1>{tableNumber ? `Meja ${String(tableNumber).padStart(2, '0')}` : 'Menu Fourfun'}</h1><p>Pilih menu, lalu kirim pesanan ke kasir untuk disetujui.</p></div>{sent&&<div className="qr-customer-success"><Check size={18}/><div><b>Pesanan sudah dikirim ke kasir.</b><span>Tunggu konfirmasi kasir sebelum pesanan disiapkan.</span></div><button type="button" onClick={()=>setSent(false)}>Pesan lagi</button></div>}{message&&<div className="app-message">{message}</div>}{loading?<div className="data-empty">Memuat menu…</div>:<>
+    {groups.length>1&&<div className="qr-category-tabs" role="group" aria-label="Kategori menu">
+      <button type="button" aria-pressed={selectedCategory===null} onClick={()=>setSelectedCategory(null)}>Semua menu</button>
+      {groups.map(([name])=><button type="button" key={name} aria-pressed={selectedCategory===name} onClick={()=>setSelectedCategory(name)}>{name}</button>)}
+    </div>}
+    {groups.filter(([name])=>selectedCategory===null||name===selectedCategory).map(([name,items])=>(
+      <section key={name} className="qr-category-section">
+        <h2>{name}</h2>
+        <div className="qr-customer-menu">{items.map(product=>{const outOfStock=Number(product.stock)<=0;return <article className={`qr-customer-product ${outOfStock?'qr-product-out-of-stock':''}`} key={product.id}>{product.image_url?<img src={product.image_url} alt=""/>:<div className="qr-customer-product-placeholder"><Coffee size={20}/></div>}<div className="qr-customer-product-info"><b>{product.name}</b><span>{money(product.price)}</span>{outOfStock&&<strong className="qr-out-of-stock-label">Stok habis</strong>}{Number(cart[product.id]||0)>0&&<label className="qr-item-remark">Remark menu<textarea value={itemNotes[product.id]||''} onChange={event=>setItemNotes(current=>({...current,[product.id]:event.target.value.slice(0,500)}))} maxLength={500} placeholder="Contoh: tanpa gula"/></label>}</div><div className="qr-customer-quantity"><button type="button" aria-label={`Kurangi ${product.name}`} disabled={outOfStock||!cart[product.id]} onClick={()=>setQuantity(product.id, Number(cart[product.id] || 0) - 1)}><Minus size={15}/></button><span>{cart[product.id] || 0}</span><button type="button" aria-label={`Tambah ${product.name}`} disabled={outOfStock||Number(cart[product.id]||0)>=Number(product.stock)} onClick={()=>setQuantity(product.id, Number(cart[product.id] || 0) + 1)}><Plus size={15}/></button></div></article>})}</div>
+      </section>
+    ))}
+    <section className="qr-customer-checkout"><div className="qr-item-remarks-hint">Tambahkan remark pada setiap menu yang dipilih.</div><div><span>{lines.reduce((sum,item)=>sum+item.quantity,0)} item · termasuk pajak</span><b>{money(subtotal + tax)}</b></div><button type="button" className="pay-button" disabled={!lines.length || sending} onClick={submit}>{sending?'Mengirim pesanan…':'Kirim pesanan ke kasir'}</button></section></>}</section></main>;
 }
 
 function QrManagerPage({ client }) {

@@ -925,3 +925,32 @@
 .app.dark-mode .qr-order-row:hover,.app.dark-mode .qr-notification-row:hover{background:#382020}
 
 .kds-station-tabs{display:flex;gap:8px;margin:12px 0 14px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--card);width:max-content;max-width:100%}.kds-station-tabs button{display:flex;align-items:center;gap:9px;min-height:38px;padding:0 14px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);font-size:13px;font-weight:700}.kds-station-tabs button span{display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:99px;background:var(--surface);color:var(--text);font-size:11px}.kds-station-tabs button.active{border-color:#c9dfce;background:#e9f4eb;color:#216b3b}.app.dark-mode .kds-station-tabs button.active{border-color:#42654b;background:#203626;color:#bfe8c7}
+
+.qr-category-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 0;
+  position: sticky;
+  top: calc(50px + max(10px, env(safe-area-inset-top)));
+  z-index: 3;
+  background: #f3f8f3;
+  scrollbar-width: thin;
+}
+.qr-category-tabs button {
+  flex: none;
+  padding: 9px 15px;
+  min-height: 40px;
+  border: 1px solid #c8ddce;
+  border-radius: 24px;
+  background: white;
+  color: #185536;
+  font-size: 14px;
+  font-weight: 650;
+}
+.qr-category-tabs button[aria-pressed="true"] {
+  background: #185536;
+  border-color: #185536;
+  color: white;
+}
+.qr-category-section h2 { margin: 16px 0 10px; font-size: 18px; color: #18392b; }
