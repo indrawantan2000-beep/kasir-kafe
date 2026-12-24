@@ -48,6 +48,14 @@ const receiptBluetoothServices = [
   '0000ffe0-0000-1000-8000-00805f9b34fb',
   '0000fee7-0000-1000-8000-00805f9b34fb'
 ];
+function receiptItems(order) {
+  const items = Array.isArray(order.items) ? order.items : [];
+  return items.filter(item => {
+    const amount = Number(item.subtotal ?? Number(item.unit_price || 0) * Number(item.quantity || 1));
+    return !isMahjongRentalItem(item) || amount !== 0;
+  });
+}
+
 function encodeThermalReceipt(order, logoBytes = []) {
   const columns = 32;
   const bytes = [];
@@ -95,7 +103,7 @@ function encodeThermalReceipt(order, logoBytes = []) {
   row('Jenis', orderType);
   row('Waktu', date);
   rule('-');
-  (Array.isArray(order.items) ? order.items : []).forEach(item => {
+  receiptItems(order).forEach(item => {
     const quantity = Number(item.quantity || 1);
     const name = displayOrderItemName(item);
     wrap(name).forEach(part => { text(part); lineBreak(); });
@@ -186,7 +194,7 @@ async function makeReceiptLogoBytes() {
 }
 function printReceiptInWindow(printWindow, order) {
   if (!printWindow || printWindow.closed) return false;
-  const items = Array.isArray(order.items) ? order.items : [];
+  const items = receiptItems(order);
   const itemRows = items.map(item => {
     const quantity = Number(item.quantity || 1);
     const amount = Number(item.subtotal ?? Number(item.unit_price || 0) * quantity);
