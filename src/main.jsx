@@ -1789,9 +1789,8 @@ function App() {
   const [tableDialogError, setTableDialogError] = useState('');
 
   function openTableDialog(table = null) {
-    const next = Math.max(0, ...mahjongTables.map(item => Number(item.table_number) || 0)) + 1;
     setTableDialogError('');
-    setTableDialog({ table, name: tableDisplayName(next) });
+    setTableDialog({ table, name: '' });
   }
 
   async function submitTableDialog(event) {
