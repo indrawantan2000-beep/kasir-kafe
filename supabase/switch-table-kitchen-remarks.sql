@@ -5,6 +5,10 @@
 alter table public.kds_session_item_batches
   add column if not exists notes text not null default '';
 
+alter table public.kds_session_item_batches
+  add column if not exists prep_station text not null default 'kitchen'
+  check (prep_station in ('kitchen', 'waiter'));
+
 alter table public.order_items
   add column if not exists notes text not null default '';
 
@@ -61,7 +65,7 @@ declare
 begin
   select p.role into v_role from public.profiles p where p.id = auth.uid();
   if v_role is null or v_role not in ('owner', 'manager', 'cashier') then
-    raise exception 'Hanya Kasir/Admin yang dapat mengirim pesanan ke Kitchen.' using errcode = '42501';
+    raise exception 'Hanya Kasir/Admin yang dapat mengirim pesanan ke KDS.' using errcode = '42501';
   end if;
 
   select * into v_session from public.mahjong_sessions
@@ -69,23 +73,23 @@ begin
   if not found then raise exception 'Sesi Mahjong aktif tidak ditemukan.' using errcode = 'P0002'; end if;
 
   for v_item in
-    select p.id as product_id,
+    select p.id as product_id, p.prep_station,
       greatest(0, coalesce((food.item->>'quantity')::integer, 0)) as desired_quantity,
       coalesce((select sum(batch.quantity) from public.kds_session_item_batches batch
-        where batch.session_id = v_session.id and batch.product_id = p.id), 0)::integer as sent_quantity
+        where batch.session_id = v_session.id and batch.product_id = p.id and batch.prep_station = p.prep_station), 0)::integer as sent_quantity
     from jsonb_array_elements(coalesce(v_session.food_items, '[]'::jsonb)) as food(item)
-    join public.products p on p.id = nullif(food.item->>'product_id', '')::uuid and p.prep_station = 'kitchen'
+    join public.products p on p.id = nullif(food.item->>'product_id', '')::uuid and p.prep_station in ('kitchen', 'waiter')
   loop
     v_delta := v_item.desired_quantity - v_item.sent_quantity;
     if v_delta > 0 then
-      insert into public.kds_session_item_batches(session_id, product_id, quantity, prep_status, notes)
-      values (v_session.id, v_item.product_id, v_delta, 'new', left(coalesce(p_notes->>v_item.product_id::text, ''), 500));
+      insert into public.kds_session_item_batches(session_id, product_id, quantity, prep_status, notes, prep_station)
+      values (v_session.id, v_item.product_id, v_delta, 'new', left(coalesce(p_notes->>v_item.product_id::text, ''), 500), v_item.prep_station);
       v_sent := v_sent + v_delta;
     elsif v_delta < 0 then
       v_remove := -v_delta;
       for v_batch in
         select id, quantity from public.kds_session_item_batches
-        where session_id = v_session.id and product_id = v_item.product_id and prep_status = 'new'
+        where session_id = v_session.id and product_id = v_item.product_id and prep_station = v_item.prep_station and prep_status = 'new'
         order by created_at desc, id desc for update
       loop
         exit when v_remove <= 0;
@@ -132,7 +136,7 @@ begin
     where batch.session_id = v_session.id and batch.product_id = product.id
   ), 0)::integer)), 0)::integer into v_count
   from jsonb_array_elements(coalesce(v_session.food_items, '[]'::jsonb)) as food(item)
-  join public.products product on product.id = nullif(food.item->>'product_id', '')::uuid and product.prep_station = 'kitchen';
+  join public.products product on product.id = nullif(food.item->>'product_id', '')::uuid and product.prep_station in ('kitchen', 'waiter');
   return v_count;
 end;
 $$;
@@ -143,7 +147,7 @@ create function public.kds_list_tickets()
 returns table (
   item_id uuid, order_id uuid, order_number bigint, order_type text, table_number integer,
   created_at timestamptz, product_name text, quantity integer, prep_status text,
-  ready_at timestamptz, notes text
+  ready_at timestamptz, notes text, prep_station text
 )
 language plpgsql
 security definer
@@ -159,16 +163,16 @@ begin
     select oi.id, o.id, o.order_number, o.order_type, o.table_number, o.created_at,
       oi.product_name, oi.quantity, oi.prep_status,
       case when oi.prep_status = 'ready' then oi.kds_status_updated_at else null::timestamptz end,
-      coalesce(nullif(oi.notes, ''), o.notes, '')
+      coalesce(nullif(oi.notes, ''), o.notes, ''), coalesce(oi.prep_station, 'waiter')
     from public.order_items oi join public.orders o on o.id = oi.order_id
-    where oi.prep_station = 'kitchen' and o.status <> 'cancelled'
+    where oi.prep_station in ('kitchen', 'waiter') and o.status <> 'cancelled'
       and coalesce(o.notes, '') <> 'Tagihan gabungan sewa Mahjong dan resto'
       and o.created_at >= now() - interval '18 hours'
     union all
     select batch.id, session.id, null::bigint, 'mahjong_active'::text, mt.table_number,
       batch.created_at, coalesce(product.name, 'Menu dihapus'), batch.quantity, batch.prep_status,
       case when batch.prep_status = 'ready' then batch.updated_at else null::timestamptz end,
-      coalesce(batch.notes, '')
+      coalesce(batch.notes, ''), batch.prep_station
     from public.kds_session_item_batches batch
     join public.mahjong_sessions session on session.id = batch.session_id and session.status = 'active'
     join public.mahjong_tables mt on mt.id = session.table_id
@@ -178,13 +182,60 @@ begin
 end;
 $$;
 
+create or replace function public.kds_set_item_status(p_item_id uuid, p_status text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_role text;
+  v_rows integer := 0;
+begin
+  select p.role into v_role from public.profiles p where p.id = auth.uid();
+  if v_role is null or v_role not in ('owner', 'manager', 'kitchen') then
+    raise exception 'Akses Kitchen Display tidak diizinkan.' using errcode = '42501';
+  end if;
+  if p_status is null or p_status not in ('new', 'preparing', 'ready') then
+    raise exception 'Status pesanan tidak valid.' using errcode = '22023';
+  end if;
+
+  update public.order_items
+  set prep_status = p_status, kds_status_updated_at = now()
+  where id = p_item_id and prep_station in ('kitchen', 'waiter');
+  get diagnostics v_rows = row_count;
+
+  if v_rows = 0 then
+    update public.kds_session_item_batches batch
+    set prep_status = p_status, updated_at = now()
+    from public.mahjong_sessions session
+    where batch.id = p_item_id and batch.session_id = session.id and session.status = 'active';
+    get diagnostics v_rows = row_count;
+  end if;
+
+  if v_rows = 0 then
+    update public.kds_session_item_status
+    set prep_status = p_status, updated_at = now()
+    where (substr(md5(session_id::text || ':' || product_id::text), 1, 8) || '-' ||
+      substr(md5(session_id::text || ':' || product_id::text), 9, 4) || '-' ||
+      substr(md5(session_id::text || ':' || product_id::text), 13, 4) || '-' ||
+      substr(md5(session_id::text || ':' || product_id::text), 17, 4) || '-' ||
+      substr(md5(session_id::text || ':' || product_id::text), 21, 12))::uuid = p_item_id;
+    get diagnostics v_rows = row_count;
+  end if;
+  if v_rows = 0 then raise exception 'Item Kitchen/Waiter tidak ditemukan.' using errcode = 'P0002'; end if;
+end;
+$$;
+
 revoke all on function public.switch_mahjong_session_table(uuid, integer) from public;
 revoke all on function public.kds_send_mahjong_order_with_remark(uuid, jsonb) from public;
 revoke all on function public.kds_list_tickets() from public;
+revoke all on function public.kds_set_item_status(uuid, text) from public;
 revoke all on function public.kds_mahjong_pending_count(uuid) from public;
 grant execute on function public.switch_mahjong_session_table(uuid, integer) to authenticated;
 grant execute on function public.kds_send_mahjong_order_with_remark(uuid, jsonb) to authenticated;
 grant execute on function public.kds_list_tickets() to authenticated;
+grant execute on function public.kds_set_item_status(uuid, text) to authenticated;
 grant execute on function public.kds_mahjong_pending_count(uuid) to authenticated;
 -- Send kitchen-bound QR items as new independent KDS batches when cashier accepts them.
 create or replace function public.qr_submit_order(p_token text, p_items jsonb, p_notes text default '')
@@ -323,12 +374,12 @@ begin
   where id = v_session.id;
 
   -- A QR approval is a distinct KDS send. Do not merge it into an older ready/preparing ticket.
-  insert into public.kds_session_item_batches(session_id, product_id, quantity, prep_status, notes)
-  select v_session.id, p.id, sum((requested.value->>'quantity')::integer)::integer, 'new', left(coalesce(requested.value->>'notes', ''), 500)
+  insert into public.kds_session_item_batches(session_id, product_id, quantity, prep_status, notes, prep_station)
+  select v_session.id, p.id, sum((requested.value->>'quantity')::integer)::integer, 'new', left(coalesce(requested.value->>'notes', ''), 500), p.prep_station
   from jsonb_array_elements(v_request.items) as requested(value)
   join public.products p on p.id = nullif(requested.value->>'product_id', '')::uuid
-    and p.prep_station = 'kitchen'
-  group by p.id, left(coalesce(requested.value->>'notes', ''), 500)
+    and p.prep_station in ('kitchen', 'waiter')
+  group by p.id, p.prep_station, left(coalesce(requested.value->>'notes', ''), 500)
   having sum((requested.value->>'quantity')::integer) > 0;
 
   insert into public.kds_session_item_status(session_id, product_id, sent_quantity, prep_status)
