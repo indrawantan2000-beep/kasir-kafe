@@ -903,7 +903,7 @@ function KitchenDisplayPage({ client, isAdmin, canProcess = true, onPrepareKitch
 }
 
 function PublicQrOrderingPage({ client, token }) {
-  const [tableNumber, setTableNumber] = useState(null);
+  const [qrTable, setQrTable] = useState(null);
   const [products, setProducts] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState(null);
   const groups = useMemo(() => {
@@ -928,7 +928,7 @@ function PublicQrOrderingPage({ client, token }) {
       const { data, error } = await client.rpc('qr_public_menu', { p_token: token });
       if (!active) return;
       if (error) setMessage(error.message);
-      else { setTableNumber(data?.table_number); setProducts(data?.products || []); }
+      else { setQrTable(data?.table_number ? { table_number: data.table_number, name: data.table_name } : null); setProducts(data?.products || []); }
       setLoading(false);
     })();
     return () => { active = false; };
@@ -954,7 +954,7 @@ function PublicQrOrderingPage({ client, token }) {
     else { setSent(true); setCart({}); setItemNotes({}); }
     setSending(false);
   }
-  return <main className="qr-customer-page"><header className="qr-customer-header"><img src={dashboardLogoUrl} alt="Fourfun Mahjong Cafe"/><span>Pesan dari meja</span></header><section className="qr-customer-content"><div className="qr-customer-intro"><div className="eyebrow">PESANAN MEJA</div><h1>{tableNumber ? `Meja ${String(tableNumber).padStart(2, '0')}` : 'Menu Fourfun'}</h1><p>Pilih menu, lalu kirim pesanan ke kasir untuk disetujui.</p></div>{sent&&<div className="qr-customer-success"><Check size={18}/><div><b>Pesanan sudah dikirim ke kasir.</b><span>Tunggu konfirmasi kasir sebelum pesanan disiapkan.</span></div><button type="button" onClick={()=>setSent(false)}>Pesan lagi</button></div>}{message&&<div className="app-message">{message}</div>}{loading?<div className="data-empty">Memuat menu…</div>:<>
+  return <main className="qr-customer-page"><header className="qr-customer-header"><img src={dashboardLogoUrl} alt="Fourfun Mahjong Cafe"/><span>Pesan dari meja</span></header><section className="qr-customer-content"><div className="qr-customer-intro"><div className="eyebrow">PESANAN MEJA</div><h1>{qrTable ? mahjongTableName(qrTable) : 'Menu Fourfun'}</h1><p>Pilih menu, lalu kirim pesanan ke kasir untuk disetujui.</p></div>{sent&&<div className="qr-customer-success"><Check size={18}/><div><b>Pesanan sudah dikirim ke kasir.</b><span>Tunggu konfirmasi kasir sebelum pesanan disiapkan.</span></div><button type="button" onClick={()=>setSent(false)}>Pesan lagi</button></div>}{message&&<div className="app-message">{message}</div>}{loading?<div className="data-empty">Memuat menu…</div>:<>
     {groups.length>1&&<div className="qr-category-tabs" role="group" aria-label="Kategori menu">
       <button type="button" aria-pressed={selectedCategory===null} onClick={()=>setSelectedCategory(null)}>Semua menu</button>
       {groups.map(([name])=><button type="button" key={name} aria-pressed={selectedCategory===name} onClick={()=>setSelectedCategory(name)}>{name}</button>)}
@@ -979,7 +979,7 @@ function QrManagerPage({ client }) {
     let active = true;
     (async () => {
       const [{ data: tableRows, error: tableError }, { data: tokenRows, error: tokenError }] = await Promise.all([
-        client.from('cafe_tables').select('table_number,capacity').eq('is_active', true).order('table_number'),
+        client.from('mahjong_tables').select('table_number,name').eq('is_active', true).order('table_number'),
         client.rpc('qr_list_table_tokens')
       ]);
       if (!active) return;
@@ -1030,7 +1030,7 @@ function QrManagerPage({ client }) {
       setMessage(`QR gagal diunduh: ${error.message}`);
     }
   }
-  return <section className="qr-manager-page"><div className="qr-manager-heading"><div><div className="eyebrow">PESANAN PELANGGAN</div><h1>QR meja</h1><p>Setiap QR membuka menu untuk meja tertentu. Cetak dan letakkan di meja.</p></div><button type="button" className="kds-refresh" onClick={()=>window.print()}><QrCode size={16}/> Cetak QR</button></div>{message&&<div className="app-message">{message}</div>}{loading?<div className="data-empty">Memuat meja…</div>:<div className="qr-manager-grid">{tables.map(table=>{const token=tokens[table.table_number];return <article className="qr-manager-card" key={table.table_number}><div><b>Meja {String(table.table_number).padStart(2,'0')}</b><small>Kapasitas {table.capacity} orang</small></div>{token?<img className="qr-manager-image" src={makeImage(token)} alt={`QR pesanan meja ${table.table_number}`}/>:<div className="qr-manager-placeholder"><QrCode size={30}/><span>QR belum dibuat</span></div>}{token&&<div className="qr-manager-actions"><button type="button" onClick={()=>downloadQr(table.table_number,token)}><Download size={15}/> Unduh</button><button type="button" onClick={()=>copyQrLink(table.table_number,token)}>{copiedTable===table.table_number?<Check size={15}/>:<Copy size={15}/>} {copiedTable===table.table_number?'Tersalin':'Salin link'}</button></div>}<button type="button" className="pay-button" disabled={busyTable===table.table_number} onClick={()=>generate(table.table_number)}>{busyTable===table.table_number?'Membuat QR…':token?'Ganti QR':'Buat QR'}</button></article>;})}</div>}</section>;
+  return <section className="qr-manager-page"><div className="qr-manager-heading"><div><div className="eyebrow">PESANAN PELANGGAN</div><h1>QR meja</h1><p>Setiap QR membuka menu untuk meja tertentu. Cetak dan letakkan di meja.</p></div><button type="button" className="kds-refresh" onClick={()=>window.print()}><QrCode size={16}/> Cetak QR</button></div>{message&&<div className="app-message">{message}</div>}{loading?<div className="data-empty">Memuat meja…</div>:<div className="qr-manager-grid">{tables.map(table=>{const token=tokens[table.table_number];return <article className="qr-manager-card" key={table.table_number}><div><b>{mahjongTableName(table)}</b></div>{token?<img className="qr-manager-image" src={makeImage(token)} alt={`QR pesanan meja ${table.table_number}`}/>:<div className="qr-manager-placeholder"><QrCode size={30}/><span>QR belum dibuat</span></div>}{token&&<div className="qr-manager-actions"><button type="button" onClick={()=>downloadQr(table.table_number,token)}><Download size={15}/> Unduh</button><button type="button" onClick={()=>copyQrLink(table.table_number,token)}>{copiedTable===table.table_number?<Check size={15}/>:<Copy size={15}/>} {copiedTable===table.table_number?'Tersalin':'Salin link'}</button></div>}<button type="button" className="pay-button" disabled={busyTable===table.table_number} onClick={()=>generate(table.table_number)}>{busyTable===table.table_number?'Membuat QR…':token?'Ganti QR':'Buat QR'}</button></article>;})}</div>}</section>;
 }
 
 function QrCashierQueue({ client, onAccepted, onProcessed, isAdmin, onManageQr, onPendingCount, directActions = false }) {
