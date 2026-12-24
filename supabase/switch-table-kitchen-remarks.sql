@@ -156,7 +156,7 @@ as $$
 declare v_role text;
 begin
   select p.role into v_role from public.profiles p where p.id = auth.uid();
-  if v_role is null or v_role not in ('owner', 'manager', 'kitchen') then
+  if v_role is null or v_role not in ('owner', 'manager', 'kitchen', 'cashier') then
     raise exception 'Akses Kitchen Display tidak diizinkan.' using errcode = '42501';
   end if;
   return query
