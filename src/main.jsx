@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
 import logoUrl from './assets/fourfun-logo.png';
+import loginLogoUrl from './assets/fourfun-login-logo.png';
 import homeLogoUrl from './assets/fourfun-home-logo.png';
 import dashboardLogoUrl from './assets/fourfun-dashboard-logo.png';
 import { Armchair, ArrowLeft, ArrowUpRight, Bell, Boxes, CalendarDays, Check, ChevronDown, CircleHelp, Coffee, Copy, Croissant, CupSoda, Download, History, LayoutDashboard, LogOut, Minus, Moon, MoreHorizontal, Package, Plus, QrCode, RefreshCw, Search, Settings, ShoppingBag, ShoppingBasket, Soup, Sun, Trash2, UserRound, Utensils, Users, X } from 'lucide-react';
@@ -283,7 +284,7 @@ function Login({ onLogin }) {
     if (loginError || !data?.session) setError('Username atau password salah. Periksa kembali data login.');
     else onLogin(data.session);
   }
-  return <main className="login-page"><form className="login-card" onSubmit={submit}><div className="login-logo-wrap"><img className="login-logo" src={logoUrl} alt="Fourfun Mahjong Cafe"/></div><h1>Masuk ke kasir</h1><p>Masuk menggunakan username dan password.</p><label>Username atau email<input autoComplete="username" required value={username} onChange={e=>setUsername(e.target.value)} placeholder="username"/></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Masukkan password"/></label>{error&&<div className="login-error">{error}</div>}<button className="pay-button" disabled={busy}>{busy?'Memeriksa akun…':'Masuk'}</button>{!supabase&&<div className="login-error">Koneksi Supabase belum diatur pada deployment ini.</div>}</form></main>;
+  return <main className="login-page"><form className="login-card" onSubmit={submit}><div className="login-logo-wrap"><img className="login-logo" src={loginLogoUrl} alt="Fourfun Mahjong Cafe"/></div><h1>Masuk ke kasir</h1><p>Masuk menggunakan username dan password.</p><label>Username atau email<input autoComplete="username" required value={username} onChange={e=>setUsername(e.target.value)} placeholder="username"/></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Masukkan password"/></label>{error&&<div className="login-error">{error}</div>}<button className="pay-button" disabled={busy}>{busy?'Memeriksa akun…':'Masuk'}</button>{!supabase&&<div className="login-error">Koneksi Supabase belum diatur pada deployment ini.</div>}</form></main>;
 }
 
 function TablePicker({ tables, loading, message, onSelectTable, onTakeAway }) {
