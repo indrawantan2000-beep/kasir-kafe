@@ -958,3 +958,14 @@
 .table-card-wrap{display:grid;gap:6px}.delete-table-button{justify-self:center;padding:6px 12px;border:1px solid #d66;border-radius:8px;background:#fff;color:#b22;font-weight:650}
 .session-start-actions{flex-wrap:wrap}.session-start-actions>.delete-table-button{background:#fff;color:#b22;border:1px solid #d66;box-shadow:none}
 .session-start-actions>.delete-table-button{min-width:42px;width:42px;padding:0;display:inline-grid;place-items:center;background:#fff;color:#b22}.table-action-modal label{display:grid;gap:6px}.table-action-modal input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text)}
+
+.table-action-modal .cancel-session-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.table-action-modal .cancel-session-actions > button {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  align-self: stretch;
+}

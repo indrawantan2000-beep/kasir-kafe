@@ -1794,10 +1794,13 @@ function App() {
 
   async function addMahjongTable(name) {
     if (!isAdmin || !supabase) return;
-    const nextNumber = Math.max(0, ...mahjongTables.map(item => Number(item.table_number) || 0)) + 1;
-
     if (!name?.trim()) return;
-    const { data, error } = await supabase.from('mahjong_tables').insert({ table_number: nextNumber, name: name.trim(), rate_hour_1: 60000, rate_hour_2: 40000, rate_hour_3plus: 30000 }).select('*').single();
+    const { data: latest, error: lookupError } = await supabase.from('mahjong_tables').select('table_number').order('table_number', { ascending: false }).limit(1).maybeSingle();
+    if (lookupError) throw new Error(lookupError.message);
+    const nextNumber = (latest?.table_number ?? 0) + 1;
+    const suggestedName = tableDisplayName(Math.max(0, ...mahjongTables.map(item => item.table_number)) + 1);
+    const tableName = name === suggestedName ? tableDisplayName(nextNumber) : name.trim();
+    const { data, error } = await supabase.from('mahjong_tables').insert({ table_number: nextNumber, name: tableName, rate_hour_1: 60000, rate_hour_2: 40000, rate_hour_3plus: 30000 }).select('*').single();
     if (error) throw new Error(`Meja gagal ditambahkan: ${error.message}`);
     setMahjongTables(current => [...current, data].sort((a, b) => a.table_number - b.table_number));
     setMessage(`${data.name} berhasil ditambahkan.`);
@@ -1806,9 +1809,8 @@ function App() {
   async function deleteMahjongTable(table) {
     if (!isAdmin || !supabase) return;
     if (mahjongSessions.some(session => session.table_id === table.id && session.status === 'active')) throw new Error('Meja yang sedang dipakai tidak bisa dihapus.');
-    const { data, error } = await supabase.from('mahjong_tables').delete().eq('id', table.id).select('id').maybeSingle();
+    const { error } = await supabase.rpc('archive_mahjong_table', { p_table_id: table.id });
     if (error) throw new Error(`Meja gagal dihapus: ${error.message}`);
-    if (!data) throw new Error('Meja tidak dapat dihapus. Periksa apakah meja masih dipakai.');
     setMahjongTables(current => current.filter(item => item.id !== table.id));
     setSelectedMahjongTable(null);
     setScreenState('mahjong');
